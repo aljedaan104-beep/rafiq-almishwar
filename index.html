@@ -45,6 +45,7 @@ button,input,textarea{font:inherit;color:inherit}
   <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8-8-2Z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3"/></symbol>
 </svg>
 
@@ -68,6 +69,17 @@ button,input,textarea{font:inherit;color:inherit}
 .res small{display:block;color:var(--mut);font-size:13px}
 .res p{margin:0;padding:12px 16px;color:var(--mut)}
 .live{justify-self:start;display:flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px 6px 12px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--line)}
+.dest{display:flex;align-items:center;gap:10px;border-radius:18px;padding:8px;cursor:pointer}
+.dest .fl{width:40px;height:40px;border-radius:12px;background:#15804f;color:#fff;display:grid;place-items:center;flex:none}
+.dest .tx{flex:1;min-width:0}.dest .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dest .tx small{color:var(--mut);font-size:13px;white-space:nowrap}
+.dest .btn{min-height:42px;flex:none}
+.modal{position:fixed;inset:0;z-index:4000;background:rgba(10,12,16,.55);display:grid;place-items:center;padding:20px}
+.mcard{width:min(400px,100%);border-radius:26px;padding:16px;display:grid;gap:12px}
+.flagmk{position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+.flagmk b{width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#15804f;border:3px solid #fff;box-shadow:0 4px 12px #0006;display:grid;place-items:center}
+.flagmk b svg{transform:rotate(45deg);width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.flagmk span{order:-1;margin-bottom:4px;padding:2px 10px;border-radius:9px;background:#15804f;color:#fff;font:700 13px Tajawal,sans-serif;white-space:nowrap;direction:rtl;box-shadow:0 2px 6px #0004}
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa;flex:none}
 .dot.on{background:#2fd17d;box-shadow:0 0 0 0 #2fd17d88;animation:ping 1.8s infinite}
 .dot.wait{background:#f2b43a}
@@ -83,7 +95,14 @@ button,input,textarea{font:inherit;color:inherit}
   </form>
   <div class="res glass" id="res" hidden></div>
   <button class="live glass" id="liveBadge" hidden><span class="dot" id="liveDot"></span><span id="liveTxt">مباشر</span></button>
+  <div class="dest glass" id="destBar" hidden></div>
 </div>
+<div class="modal" id="joinModal" hidden><form class="mcard glass" id="joinForm">
+  <div class="lv-hero"><h3>وصلتك دعوة لرحلة</h3><p>اكتب اسمك وانضم، وبتشوف مواقع الربع والوجهة على الخريطة مباشرة، وهم يشوفونك.</p></div>
+  <input class="in" id="jName" maxlength="24" placeholder="اسمك اللي يظهر للربع" autocomplete="nickname">
+  <button class="btn pri wide"><svg class="i"><use href="#i-users"/></svg>انضم الحين</button>
+  <p class="fine">بيطلب منك المتصفح السماح بالموقع، اضغط «سماح».</p>
+</form></div>
 
 <style>
 .fabs{position:fixed;z-index:1050;inset-inline-start:12px;bottom:calc(var(--peek) + 14px);display:grid;gap:10px;transition:bottom .35s}
@@ -362,7 +381,7 @@ async function update(){
   cur={dist,line};
   poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='walk'?null:'2 12'}).addTo(map);
   const t=fmtD(dist).split(' ');$('dist').innerHTML=esc(t[0])+'<small>'+esc(t[1]||'')+'</small>';$('sWalk').textContent=fmtT(dist/WALK)}
-map.on('click',e=>{if(!wide()&&sheet.classList.contains('open')){closeSheet();return}if(!$('lay').hidden){$('lay').hidden=true;return}$('res').hidden=true;pts.push([e.latlng.lat,e.latlng.lng]);update()});
+map.on('click',e=>{if(live.picking){live.picking=false;pickDest(e.latlng.lat,e.latlng.lng);return}if(!wide()&&sheet.classList.contains('open')){closeSheet();return}if(!$('lay').hidden){$('lay').hidden=true;return}$('res').hidden=true;pts.push([e.latlng.lat,e.latlng.lng]);update()});
 function setMode(m){mode=m;$('mWalk').setAttribute('aria-pressed',m==='walk');$('mLine').setAttribute('aria-pressed',m==='line');update()}
 $('mWalk').onclick=()=>setMode('walk');$('mLine').onclick=()=>setMode('line');
 $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
@@ -375,6 +394,7 @@ function showFound(lat,lng,name){map.setView([lat,lng],Math.max(map.getZoom(),14
   findMark=L.circleMarker([lat,lng],{radius:11,color:'#fff',weight:3,fillColor:'#e8622a',fillOpacity:1}).addTo(map);
   const d=document.createElement('div');d.className='pop';const b=document.createElement('b');b.textContent=name;d.appendChild(b);d.appendChild(document.createElement('br'));
   const btn=document.createElement('button');btn.textContent='أضفه للمسار';btn.onclick=()=>{pts.push([lat,lng]);update();map.closePopup();map.removeLayer(findMark);findMark=null;toast('أضفت «'+name+'» للمسار')};d.appendChild(btn);
+  if(live.room){const b2=document.createElement('button');b2.textContent='اجعلها وجهة الرحلة';b2.style.background='#15804f';b2.style.marginInlineStart='6px';b2.onclick=()=>{map.closePopup();map.removeLayer(findMark);findMark=null;setDest({n:name,la:lat,ln:lng})};d.appendChild(b2)}
   findMark.bindPopup(d).openPopup();$('res').hidden=true;$('q').blur();closeSheet()}
 $('fSearch').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;const R=$('res');R.hidden=false;R.innerHTML='<p>جاري البحث…</p>';
   const norm=s=>s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const nq=norm(q);
@@ -448,7 +468,7 @@ const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';r
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
 let myId=LS.get('rafiq.uid','');if(!myId){myId=rnd(10);LS.set('rafiq.uid',myId)}
 const myColor=COLORS[[...myId].reduce((s,c)=>s+c.charCodeAt(0),0)%COLORS.length];
-const live={room:null,keyStr:null,ck:null,cli:null,status:'off',members:new Map(),watch:null,sending:true,sos:false,lastSent:0,lastSentPos:null,pendingRoute:null,wake:null,keepAwake:false};
+const live={room:null,keyStr:null,ck:null,cli:null,status:'off',members:new Map(),watch:null,sending:true,sos:false,lastSent:0,lastSentPos:null,pendingRoute:null,wake:null,keepAwake:false,dest:null,destMk:null,picking:false};
 const base=()=>'rafiq/v2/'+live.room;
 async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},live.ck,te.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
 async function dec(s){const b=ub64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},live.ck,b.slice(12))))}
@@ -474,7 +494,12 @@ function renderLive(){
     if($('bNew'))$('bNew').onclick=()=>{if(nm())joinTrip(rnd(10),b64u(crypto.getRandomValues(new Uint8Array(16))),true)};
     return}
   const st={on:'متصل',wait:'جاري الاتصال…',off:'غير متصل'}[live.status];
-  P.innerHTML=`<div class="card" style="gap:12px">
+  const D=live.dest,dd=D&&myPos?fmtD(hav(myPos,[D.la,D.ln]))+' · '+bearing(myPos,[D.la,D.ln]):'';
+  P.innerHTML=(D?`<div class="card" style="border-color:#15804f66">
+      <div style="display:flex;gap:10px;align-items:center"><div class="fl" style="width:42px;height:42px;border-radius:12px;background:#15804f;color:#fff;display:grid;place-items:center;flex:none"><svg class="i"><use href="#i-flag"/></svg></div>
+      <div style="min-width:0"><b>الوجهة: ${esc(D.n)}</b><div class="fine">${esc(dd||'جاري تحديد موقعك…')}${D.by?' · حددها '+esc(D.by):''}</div></div></div>
+      <div class="grid3"><button class="btn grn" id="dGo2"><svg class="i"><use href="#i-nav"/></svg>دلّني</button><button class="btn" id="dChange">غيّرها</button><button class="btn danger" id="dClear">إلغاء</button></div></div>`
+    :`<button class="btn grn wide" id="dPick" style="min-height:56px;font-size:16px"><svg class="i"><use href="#i-flag"/></svg>حدد وجهة الرحلة للجميع</button><p class="fine" style="margin-top:-6px">اضغط الزر ثم اختر المكان على الخريطة، أو ابحث عن المكان واختر «اجعلها وجهة الرحلة».</p>`)+`<div class="card" style="gap:12px">
       <div class="status"><span class="dot ${live.status}"></span><span id="lvStat">${st} · ${live.members.size+1} في الرحلة</span></div>
       <div class="grid3">
         <button class="btn pri" id="bInv"><svg class="i"><use href="#i-share"/></svg>ادعُ</button>
@@ -491,6 +516,10 @@ function renderLive(){
     <div id="mem" style="display:grid;gap:8px"></div>
     <label class="chk"><input type="checkbox" id="bWake" ${live.keepAwake?'checked':''}> خلّ الشاشة شغالة عشان ما يوقف الإرسال</label>
     <button class="btn ghost danger wide" id="bLeave"><svg class="i"><use href="#i-out"/></svg>اخرج من الرحلة</button>`;
+  if($('dPick'))$('dPick').onclick=startPick;
+  if($('dChange'))$('dChange').onclick=startPick;
+  if($('dGo2'))$('dGo2').onclick=goDest;
+  if($('dClear'))$('dClear').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}clearDest(true)};
   $('bInv').onclick=()=>shareText('رفيق المشوار',inviteMsg());
   $('bInvCopy').onclick=()=>copy(inviteUrl());
   $('bSendRoute').onclick=sendRoute;
@@ -501,7 +530,24 @@ function renderLive(){
   if($('bOpenShared'))$('bOpenShared').onclick=()=>{openShared();renderLive();closeSheet()};
   renderMembers()}
 function openShared(){const r=live.pendingRoute;if(!r)return;live.pendingRoute=null;openRoute({name:r.n||('مسار '+r.by),pts:r.p,mode:r.mode})}
-const inviteMsg=()=>`انضم لرحلتنا على رفيق المشوار وشوف مواقعنا على الخريطة مباشرة:\n${inviteUrl()}`;
+// ----- وجهة الرحلة المشتركة -----
+const destIcon=d=>L.divIcon({className:'',html:`<div class="flagmk"><span>${esc(d.n)}</span><b><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg></b></div>`,iconSize:null,iconAnchor:[0,0]});
+function showDest(d){live.dest=d;if(!live.destMk){live.destMk=L.marker([d.la,d.ln],{icon:destIcon(d),zIndexOffset:950}).addTo(map);live.destMk.on('click',goDest)}else{live.destMk.setLatLng([d.la,d.ln]);live.destMk.setIcon(destIcon(d))}renderLive()}
+async function setDest(d){if(!live.room)return;const nd={n:String(d.n||'الوجهة').slice(0,50),la:+(+d.la).toFixed(6),ln:+(+d.ln).toFixed(6),by:myName(),from:myId,t:Date.now()};
+  showDest(nd);tab('live');toast('صارت «'+nd.n+'» وجهة الرحلة للجميع');
+  if(live.cli&&live.cli.connected)live.cli.publish(base()+'/dest',await enc(nd),{retain:true,qos:0});else toast('بتنرسل الوجهة أول ما يتصل')}
+function clearDest(pub){if(live.destMk){map.removeLayer(live.destMk);live.destMk=null}live.dest=null;$('destBar').hidden=true;
+  if(pub&&live.cli&&live.cli.connected){live.cli.publish(base()+'/dest','',{retain:true,qos:0});toast('ألغيت الوجهة')}renderLive()}
+function startPick(){live.picking=true;closeSheet();toast('اضغط على مكان الوجهة في الخريطة',6000)}
+function pickDest(lat,lng){let best=null,bd=1500;for(const x of namesIdx){const dd=hav([lat,lng],[x.lat,x.lng]);if(dd<bd){bd=dd;best=x}}
+  setDest({n:best?'قرب '+best.n:'نقطة على الخريطة',la:lat,ln:lng})}
+function goDest(){const D=live.dest;if(!D)return;if(!myPos)return toast('جاري تحديد موقعك، جرّب بعد ثواني');
+  pts=[myPos.slice(),[D.la,D.ln]];$('name').value='الطريق إلى '+D.n;setMode('walk');map.fitBounds(L.latLngBounds(pts).pad(.3));closeSheet()}
+function renderDest(){const D=live.dest,B=$('destBar');if(!D||!live.room){B.hidden=true;return}B.hidden=false;
+  const dd=myPos?fmtD(hav(myPos,[D.la,D.ln]))+' · '+bearing(myPos,[D.la,D.ln]):'جاري تحديد موقعك…';
+  B.innerHTML=`<div class="fl"><svg class="i"><use href="#i-flag"/></svg></div><div class="tx"><b>${esc(D.n)}</b><small>${esc(dd)}</small></div><button class="btn grn" id="dGo"><svg class="i"><use href="#i-nav"/></svg>دلّني</button>`;
+  $('dGo').onclick=e=>{e.stopPropagation();goDest()};B.onclick=()=>map.setView([D.la,D.ln],Math.max(map.getZoom(),14))}
+const inviteMsg=()=>`انضم لرحلتنا على رفيق المشوار، وبتشوف مواقعنا ووجهة الرحلة على الخريطة مباشرة:\n${inviteUrl()}`;
 
 function renderMembers(){
   const n=live.members.size;$('memCount').hidden=!live.room;$('memCount').textContent=n+1;
@@ -509,11 +555,13 @@ function renderMembers(){
   const sos=[...live.members.values()].filter(m=>m.s).length;
   $('liveTxt').textContent=live.room?(sos?'طلب مساعدة!':'مباشر · '+(n+1)+' في الرحلة'):'';
   if($('lvStat'))$('lvStat').textContent={on:'متصل',wait:'جاري الاتصال…',off:'غير متصل'}[live.status]+' · '+(n+1)+' في الرحلة';
+  renderDest();
   const box=$('mem');if(!box)return;
-  const rows=[`<div class="mem"><div class="av" style="--c:${myColor}">${esc((myName()||'أ')[0])}</div><div><div class="n">${esc(myName())} (أنت)</div><div class="m">${!myPos?'جاري تحديد موقعك…':live.sending?'موقعك يُرسل · ±'+Math.round(myAcc)+' م':'الإرسال متوقف'}</div></div><div></div></div>`];
+  const toD=(la,ln)=>live.dest?' · للوجهة '+fmtD(hav([la,ln],[live.dest.la,live.dest.ln])):'';
+  const rows=[`<div class="mem"><div class="av" style="--c:${myColor}">${esc((myName()||'أ')[0])}</div><div><div class="n">${esc(myName())} (أنت)</div><div class="m">${!myPos?'جاري تحديد موقعك…':live.sending?'موقعك يُرسل · ±'+Math.round(myAcc)+' م'+toD(myPos[0],myPos[1]):'الإرسال متوقف'}</div></div><div></div></div>`];
   const list=[...live.members.values()].sort((a,b)=>(b.s-a.s)||(myPos?hav(myPos,[a.la,a.ln])-hav(myPos,[b.la,b.ln]):0));
   for(const m of list){const d=myPos?fmtD(hav(myPos,[m.la,m.ln]))+' · '+bearing(myPos,[m.la,m.ln]):'';
-    rows.push(`<div class="mem ${m.s?'sos':''}"><div class="av" style="--c:${m.c}">${esc(m.n[0]||'؟')}</div><div><div class="n">${esc(m.n)}${m.s?' · يطلب مساعدة':''}</div><div class="m">${esc(d)}${d?' · ':''}${ago(m.t)}</div></div>
+    rows.push(`<div class="mem ${m.s?'sos':''}"><div class="av" style="--c:${m.c}">${esc(m.n[0]||'؟')}</div><div><div class="n">${esc(m.n)}${m.s?' · يطلب مساعدة':''}</div><div class="m">${esc(d)}${d?' · ':''}${ago(m.t)}${esc(toD(m.la,m.ln))}</div></div>
       <div class="acts"><button class="ib" data-f="${esc(m.id)}" aria-label="وريني مكانه"><svg class="i"><use href="#i-loc"/></svg></button><button class="ib" data-g="${esc(m.id)}" aria-label="دلّني عليه"><svg class="i"><use href="#i-nav"/></svg></button></div></div>`)}
   if(!n)rows.push('<p class="empty">ما انضم أحد للحين. أرسل رابط الدعوة لقروب الرحلة.</p>');
   box.innerHTML=rows.join('');
@@ -538,6 +586,10 @@ async function onMsg(topic,payload){
   const parts=topic.split('/'),kind=parts[3],str=payload.toString();
   if(kind==='m'){const id=parts[4];if(!id||id===myId)return;if(!str)return removeMember(id);
     try{upsertMember(id,await dec(str))}catch(e){}}
+  else if(kind==='dest'){if(!str){if(live.dest){clearDest(false);toast('انلغت وجهة الرحلة')}return}
+    try{const d=await dec(str),la=+d.la,ln=+d.ln;if(!isFinite(la)||!isFinite(ln))return;const isNew=!live.dest||live.dest.t!==d.t;
+      showDest({n:String(d.n||'الوجهة').slice(0,50),la,ln,by:String(d.by||'').slice(0,24),from:d.from,t:+d.t||0});
+      if(isNew&&d.from!==myId)toast((d.by||'أحد الربع')+' حدد الوجهة: '+String(d.n||'').slice(0,50),5000)}catch(e){}}
   else if(kind==='route'){if(!str)return;try{const r=await dec(str);if(r.from===myId||!Array.isArray(r.p))return;
     live.pendingRoute={by:String(r.by||'رفيق').slice(0,24),n:String(r.n||'').slice(0,60),p:r.p,mode:r.m};
     if(pts.length===0){openShared();live.pendingRoute=null;toast('وصلك مسار الرحلة')}else toast('وصلك مسار من '+live.pendingRoute.by);
@@ -580,24 +632,27 @@ async function joinTrip(room,keyStr,isNew){
   live.room=room;live.keyStr=keyStr;LS.set('rafiq.trip',JSON.stringify({room,key:keyStr}));invite=null;
   try{history.replaceState(null,'','#trip='+room+'.'+keyStr)}catch(e){}
   renderLive();startWatch();connect();
-  if(isNew)setTimeout(()=>toast('الرحلة جاهزة! اضغط «ادعُ» وأرسل الرابط لقروب الرحلة',5000),400)}
+  if(isNew)setTimeout(()=>toast('الرحلة جاهزة! حدد الوجهة ثم اضغط «ادعُ» وأرسل الرابط للقروب',6000),400)}
 function leaveTrip(){
   if(live.cli){const c=live.cli;try{c.publish(base()+'/m/'+myId,'',{retain:true,qos:0},()=>c.end())}catch(e){}}
   if(live.watch!==null)navigator.geolocation.clearWatch(live.watch);
-  for(const m of live.members.values())map.removeLayer(m.mk);
+  for(const m of live.members.values())map.removeLayer(m.mk);if(live.destMk)map.removeLayer(live.destMk);live.destMk=null;live.dest=null;live.picking=false;
   Object.assign(live,{room:null,keyStr:null,ck:null,cli:null,status:'off',watch:null,sos:false,sending:true,pendingRoute:null,lastSent:0,lastSentPos:null});live.members=new Map();
   LS.del('rafiq.trip');wake();try{history.replaceState(null,'',location.pathname)}catch(e){}
-  renderLive();renderMembers();toast('طلعت من الرحلة')}
+  renderLive();renderMembers();renderDest();toast('طلعت من الرحلة')}
 $('liveBadge').onclick=()=>tab('live');
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&live.room){maybeSend(true);wake()}});
 setInterval(()=>{if(!live.room)return;maybeSend();for(const m of live.members.values())m.mk.setIcon(memberIcon(m));renderMembers()},15000);
 
-$('fFit').onclick=()=>{const all=[...pts];for(const m of live.members.values())all.push([m.la,m.ln]);if(myPos)all.push(myPos);
+$('fFit').onclick=()=>{const all=[...pts];for(const m of live.members.values())all.push([m.la,m.ln]);if(myPos)all.push(myPos);if(live.dest)all.push([live.dest.la,live.dest.ln]);
   if(!all.length)return toast('ما فيه شي أعرضه للحين');if(all.length===1)map.setView(all[0],15);else map.fitBounds(L.latLngBounds(all).pad(.25))};
 
 // ================= البداية =================
 renderSaved();update();renderLive();loadNames();
-if(invite){tab('live')}
+$('joinForm').onsubmit=e=>{e.preventDefault();const v=$('jName').value.trim();if(!v){$('jName').focus();return toast('اكتب اسمك أولاً')}
+  LS.set('rafiq.name',v.slice(0,24));$('joinModal').hidden=true;const t=invite;joinTrip(t.room,t.key).then(()=>tab('live'))};
+if(invite){if(savedTrip&&savedTrip.room===invite.room&&myName()||myName()){const t=invite;joinTrip(t.room,t.key)}else{$('joinModal').hidden=false;setTimeout(()=>$('jName').focus(),300)}}
+else if(savedTrip&&myName()){joinTrip(savedTrip.room,savedTrip.key)}
 else if(location.hash.includes('RM1:'))importCode(decodeURIComponent(location.hash));
 }
 </script>
