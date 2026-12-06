@@ -224,7 +224,7 @@ details summary{cursor:pointer;color:var(--mut);font-weight:700;min-height:40px;
         <button class="btn pri wide" id="bSave"><svg class="i"><use href="#i-save"/></svg>حفظ المسار</button>
         <div class="grid3">
           <button class="btn" id="bShare"><svg class="i"><use href="#i-share"/></svg>مشاركة</button>
-          <a class="btn" id="bWa" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>واتساب</a>
+          <a class="btn" id="bWa" href="#"><svg class="i"><use href="#i-chat"/></svg>واتساب</a>
           <button class="btn" id="bCopy"><svg class="i"><use href="#i-copy"/></svg>نسخ</button>
         </div>
         <p class="fine">الرسالة فيها رابط خرائط Google يفتح المسار عند أي أحد، ورمز يفتحه في رفيق المشوار.</p>
@@ -378,14 +378,14 @@ async function update(){
       const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
       if(j.code!=='Ok'||!j.routes||!j.routes[0])throw 0;dist=j.routes[0].distance;geo=j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
     }catch(e){if(my!==tok)return;toast('ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
-  cur={dist,line};
+  cur={dist,line};saveDraft();
   poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='walk'?null:'2 12'}).addTo(map);
   const t=fmtD(dist).split(' ');$('dist').innerHTML=esc(t[0])+'<small>'+esc(t[1]||'')+'</small>';$('sWalk').textContent=fmtT(dist/WALK)}
 map.on('click',e=>{if(live.picking){live.picking=false;pickDest(e.latlng.lat,e.latlng.lng);return}if(!wide()&&sheet.classList.contains('open')){closeSheet();return}if(!$('lay').hidden){$('lay').hidden=true;return}$('res').hidden=true;pts.push([e.latlng.lat,e.latlng.lng]);update()});
 function setMode(m){mode=m;$('mWalk').setAttribute('aria-pressed',m==='walk');$('mLine').setAttribute('aria-pressed',m==='line');update()}
 $('mWalk').onclick=()=>setMode('walk');$('mLine').onclick=()=>setMode('line');
 $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
-$('bClear').onclick=()=>{pts=[];$('name').value='';update()};
+$('bClear').onclick=()=>{pts=[];$('name').value='';update();LS.del('rafiq.draft')};
 
 // ================= البحث =================
 let findMark=null,namesIdx=[];
@@ -435,6 +435,7 @@ map.on('moveend',()=>{clearTimeout(namesTimer);namesTimer=setTimeout(loadNames,7
 
 // ================= الحفظ والمشاركة =================
 const KEY='rafiq.routes.v1';
+function saveDraft(){LS.set('rafiq.draft',JSON.stringify({n:$('name').value,m:mode,p:pts.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)])}))}
 const loadR=()=>{try{return JSON.parse(LS.get(KEY,'[]'))||[]}catch(e){return[]}};
 const storeR=a=>LS.set(KEY,JSON.stringify(a))||(toast('المتصفح منع الحفظ'),false);
 function renderSaved(){const a=loadR();$('saved').innerHTML=a.length?a.map(r=>`<div class="card"><div><b>${esc(r.name)}</b><div class="fine">${esc(fmtD(r.dist))} · ${r.pts.length} نقاط · ${esc(r.date)}</div></div><div class="grid3"><button class="btn pri" data-a="open" data-id="${esc(r.id)}">فتح</button><button class="btn" data-a="share" data-id="${esc(r.id)}">مشاركة</button><button class="btn danger" data-a="del" data-id="${esc(r.id)}">حذف</button></div></div>`).join(''):'<p class="empty">ما عندك مسارات محفوظة بعد. حدد مسار من تبويب «المسار» واضغط «حفظ».</p>'}
@@ -454,7 +455,11 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('تم ا
 async function shareText(title,t){if(navigator.share){try{await navigator.share({title,text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)}
 const share=()=>pts.length<2?toast('حدد نقطتين على الأقل'):shareText('رفيق المشوار',msg());
 $('bShare').onclick=share;$('bCopy').onclick=()=>pts.length<2?toast('حدد نقطتين على الأقل'):copy(msg());
-$('bWa').onclick=e=>{if(pts.length<2){e.preventDefault();return toast('حدد نقطتين على الأقل')}$('bWa').href='https://wa.me/?text='+encodeURIComponent(msg())};
+const isPhone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function openWhatsApp(e,text){e.preventDefault();saveDraft();
+  if(isPhone){location.href='whatsapp://send?text='+encodeURIComponent(text)}
+  else{const w=window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');if(!w)copy(text)}}
+$('bWa').onclick=e=>{if(pts.length<2){e.preventDefault();return toast('حدد نقطتين على الأقل')}openWhatsApp(e,msg())};
 function importCode(s){const m=String(s).match(/RM1:[A-Za-z0-9+/=]+/);if(!m)return false;
   try{const o=JSON.parse(decodeURIComponent(escape(atob(m[0].slice(4)))));if(!Array.isArray(o.p))throw 0;openRoute({name:String(o.n||'مسار مشارَك').slice(0,60),pts:o.p,mode:o.m});return true}catch(e){return false}}
 $('bImp').onclick=()=>{importCode($('code').value)?(toast('فتحت المسار'),$('code').value=''):toast('الرمز غير صحيح')};
@@ -503,7 +508,7 @@ function renderLive(){
       <div class="status"><span class="dot ${live.status}"></span><span id="lvStat">${st} · ${live.members.size+1} في الرحلة</span></div>
       <div class="grid3">
         <button class="btn pri" id="bInv"><svg class="i"><use href="#i-share"/></svg>ادعُ</button>
-        <a class="btn" id="bInvWa" href="https://wa.me/?text=${encodeURIComponent(inviteMsg())}" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>واتساب</a>
+        <a class="btn" id="bInvWa" href="#"><svg class="i"><use href="#i-chat"/></svg>واتساب</a>
         <button class="btn" id="bInvCopy"><svg class="i"><use href="#i-copy"/></svg>الرابط</button>
       </div></div>
     ${live.pendingRoute?`<div class="banner"><div><b>مسار من ${esc(live.pendingRoute.by)}</b><div class="fine">${esc(live.pendingRoute.n||'مسار الرحلة')} · ${live.pendingRoute.p.length} نقاط</div></div><button class="btn grn" id="bOpenShared">اعرضه</button></div>`:''}
@@ -527,6 +532,7 @@ function renderLive(){
   $('bSos').onclick=()=>{live.sos=!live.sos;maybeSend(true);renderLive();toast(live.sos?'أرسلت طلب مساعدة لكل الربع':'ألغيت طلب المساعدة')};
   $('bLeave').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent='متأكد؟ اضغط مرة ثانية';return}leaveTrip()};
   $('bWake').onchange=e=>{live.keepAwake=e.target.checked;wake()};
+  $('bInvWa').onclick=e=>openWhatsApp(e,inviteMsg());
   if($('bOpenShared'))$('bOpenShared').onclick=()=>{openShared();renderLive();closeSheet()};
   renderMembers()}
 function openShared(){const r=live.pendingRoute;if(!r)return;live.pendingRoute=null;openRoute({name:r.n||('مسار '+r.by),pts:r.p,mode:r.mode})}
@@ -654,6 +660,7 @@ $('joinForm').onsubmit=e=>{e.preventDefault();const v=$('jName').value.trim();if
 if(invite){if(savedTrip&&savedTrip.room===invite.room&&myName()||myName()){const t=invite;joinTrip(t.room,t.key)}else{$('joinModal').hidden=false;setTimeout(()=>$('jName').focus(),300)}}
 else if(savedTrip&&myName()){joinTrip(savedTrip.room,savedTrip.key)}
 else if(location.hash.includes('RM1:'))importCode(decodeURIComponent(location.hash));
+if(!pts.length){try{const d=JSON.parse(LS.get('rafiq.draft','null'));if(d&&Array.isArray(d.p)&&d.p.length){pts=d.p.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1]));$('name').value=String(d.n||'').slice(0,60);mode=d.m==='line'?'line':'walk';$('mWalk').setAttribute('aria-pressed',mode==='walk');$('mLine').setAttribute('aria-pressed',mode==='line');update()}}catch(e){}}
 }
 </script>
 </body>
