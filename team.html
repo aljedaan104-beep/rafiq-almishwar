@@ -167,6 +167,7 @@ const LSj=(k,d)=>{try{const v=JSON.parse(LS.get(k,'null'));return v==null?d:v}ca
 function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)}
 const ico=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 function hav(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmtR=m=>m<1000?Math.round(m)+' متر':(+(m/1000).toFixed(m<10000?2:1)).toString()+' كم';
 const fmtD=m=>!m?'0 م':m<1000?Math.round(m)+' م':(m/1000).toFixed(1)+' كم';
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 // توقيت الرياض (UTC+3 بدون توقيت صيفي)
@@ -427,23 +428,40 @@ function admin(room,key){
   function closeHist(){if(hist)unsubscribe('log/'+hist.id+'/'+hist.day);hist=null;if(histLayer){map.removeLayer(histLayer);histLayer=null}render()}
   function renderSettings(){const E=$('cv');E.innerHTML=`<div class="v">
       <div class="thead"><div class="ttl2">الإعدادات</div><button class="ib" id="sClose" aria-label="إغلاق">${ico('x')}</button></div>
-      ${settingsForm(cfg)}
-      <button class="btn pri" id="sSave">${ico('check')}حفظ التعديلات</button>
-      <div class="ct"><div class="thead"><b>مواقع العمل</b>${newSite?'':`<button class="btn" id="sAddSite" style="min-height:40px;padding:6px 12px">+ أضف موقع</button>`}</div>
+${newSite?`      <div class="ct"><div class="thead"><b>مواقع العمل</b>${newSite?'':`<button class="btn" id="sAddSite" style="min-height:40px;padding:6px 12px">+ أضف موقع</button>`}</div>
         ${newSite?`<p class="fine">حددت المكان على الخريطة. سمّه واختر المسافة حوله:</p>
           <input class="in" id="nsName" maxlength="30" placeholder="مثال: مشروع الملقا">
-          <select class="in" id="nsR">${[100,200,300,500,1000].map(r=>`<option value="${r}" ${r===200?'selected':''}>${r<1000?r+' متر':'1 كم'} حول المكان</option>`).join('')}</select>
+          <label class="lb" for="nsR">المسافة حول الموقع بالكيلومتر</label>
+          <div style="display:flex;gap:8px;align-items:center"><input class="in lg" id="nsR" inputmode="decimal" dir="ltr" value="0.2" style="text-align:center;flex:1"><b style="flex:none">كم</b></div>
+          <div class="days">${[0.2,0.5,1,5,50,200].map(k=>`<label style="cursor:pointer" data-km="${k}">${k} كم</label>`).join('')}</div>
+          <p class="fine" id="nsHint">اكتب أي رقم، مثل 0.3 أو 200.</p>
           <div class="grid2"><button class="btn ghost" id="nsCancel">إلغاء</button><button class="btn grn" id="nsSave">${ico('check')}حفظ الموقع</button></div>`:''}
-        ${(cfg.sites||[]).map((st,i)=>`<div class="srow"><span><b>${esc(st.n)}</b> <span class="fine">· ${st.r<1000?st.r+' م':'1 كم'}</span></span><span style="display:flex;gap:4px"><button class="xs" data-sv="${i}" aria-label="وريني ${esc(st.n)}">${ico('loc')}</button><button class="xs" data-sd="${i}" aria-label="حذف ${esc(st.n)}">${ico('x')}</button></span></div>`).join('')}
+        ${(cfg.sites||[]).map((st,i)=>`<div class="srow"><span><b>${esc(st.n)}</b> <span class="fine">· ${esc(fmtR(st.r))}</span></span><span style="display:flex;gap:4px"><button class="xs" data-sv="${i}" aria-label="وريني ${esc(st.n)}">${ico('loc')}</button><button class="xs" data-sd="${i}" aria-label="حذف ${esc(st.n)}">${ico('x')}</button></span></div>`).join('')}
         ${(cfg.sites||[]).length||newSite?'':'<p class="fine">حدد مواقع مشاريعك على الخريطة، وتطلع لك تنبيهات لما يوصل موظف لموقع أو يغادره.</p>'}</div>
-      <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>رابط لوحة المدير</b><p class="fine">لفتح هذي اللوحة من جهاز ثاني. لا ترسله للموظفين.</p><button class="btn" id="sAdm">${ico('copy')}نسخ رابط المدير</button></div>
+`:''}      ${settingsForm(cfg)}
+      <button class="btn pri" id="sSave">${ico('check')}حفظ التعديلات</button>
+${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل</b>${newSite?'':`<button class="btn" id="sAddSite" style="min-height:40px;padding:6px 12px">+ أضف موقع</button>`}</div>
+        ${newSite?`<p class="fine">حددت المكان على الخريطة. سمّه واختر المسافة حوله:</p>
+          <input class="in" id="nsName" maxlength="30" placeholder="مثال: مشروع الملقا">
+          <label class="lb" for="nsR">المسافة حول الموقع بالكيلومتر</label>
+          <div style="display:flex;gap:8px;align-items:center"><input class="in lg" id="nsR" inputmode="decimal" dir="ltr" value="0.2" style="text-align:center;flex:1"><b style="flex:none">كم</b></div>
+          <div class="days">${[0.2,0.5,1,5,50,200].map(k=>`<label style="cursor:pointer" data-km="${k}">${k} كم</label>`).join('')}</div>
+          <p class="fine" id="nsHint">اكتب أي رقم، مثل 0.3 أو 200.</p>
+          <div class="grid2"><button class="btn ghost" id="nsCancel">إلغاء</button><button class="btn grn" id="nsSave">${ico('check')}حفظ الموقع</button></div>`:''}
+        ${(cfg.sites||[]).map((st,i)=>`<div class="srow"><span><b>${esc(st.n)}</b> <span class="fine">· ${esc(fmtR(st.r))}</span></span><span style="display:flex;gap:4px"><button class="xs" data-sv="${i}" aria-label="وريني ${esc(st.n)}">${ico('loc')}</button><button class="xs" data-sd="${i}" aria-label="حذف ${esc(st.n)}">${ico('x')}</button></span></div>`).join('')}
+        ${(cfg.sites||[]).length||newSite?'':'<p class="fine">حدد مواقع مشاريعك على الخريطة، وتطلع لك تنبيهات لما يوصل موظف لموقع أو يغادره.</p>'}</div>
+`}      <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>رابط لوحة المدير</b><p class="fine">لفتح هذي اللوحة من جهاز ثاني. لا ترسله للموظفين.</p><button class="btn" id="sAdm">${ico('copy')}نسخ رابط المدير</button></div>
       <button class="btn" id="sEmp">${ico('copy')}نسخ رابط الموظفين</button></div>`;
     $('sClose').onclick=()=>{view='list';render()};
     if($('sAddSite'))$('sAddSite').onclick=()=>{sitePick=true;card.classList.remove('open');toast('اضغط على مكان الموقع في الخريطة',6000)};
     if($('nsCancel'))$('nsCancel').onclick=()=>{newSite=null;if(tmpCircle){map.removeLayer(tmpCircle);tmpCircle=null}render()};
-    if($('nsR'))$('nsR').onchange=e=>{if(tmpCircle)tmpCircle.setRadius(+e.target.value)};
+    const kmVal=()=>{const v=parseFloat(String($('nsR').value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'));return isFinite(v)?v:NaN};
+    const applyR=()=>{const km=kmVal();if(!(km>=0.05&&km<=1000)){$('nsHint').textContent='اكتب رقم بين 0.05 و 1000 كم';$('nsHint').style.color='#e2483d';return}
+      $('nsHint').textContent='يعني '+fmtR(km*1000)+' حول المكان';$('nsHint').style.color='';if(tmpCircle){tmpCircle.setRadius(km*1000);map.fitBounds(tmpCircle.getBounds().pad(.15))}};
+    if($('nsR')){$('nsR').oninput=applyR;E.querySelectorAll('[data-km]').forEach(c=>c.onclick=()=>{$('nsR').value=c.dataset.km;applyR()})}
     if($('nsSave'))$('nsSave').onclick=()=>{const n=$('nsName').value.trim();if(!n){$('nsName').focus();return toast('سمّ الموقع')}
-      const st={id:rnd(6),n:n.slice(0,30),la:+newSite.la.toFixed(6),ln:+newSite.ln.toFixed(6),r:+$('nsR').value};
+      const km=kmVal();if(!(km>=0.05&&km<=1000)){$('nsR').focus();return toast('اكتب المسافة بالكيلومتر، بين 0.05 و 1000')}
+      const st={id:rnd(6),n:n.slice(0,30),la:+newSite.la.toFixed(6),ln:+newSite.ln.toFixed(6),r:Math.round(km*1000)};
       cfg={...cfg,sites:[...(cfg.sites||[]),st],t:Date.now()};newSite=null;if(tmpCircle){map.removeLayer(tmpCircle);tmpCircle=null}
       LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));pub('cfg',cfg);drawSites();for(const e of emps.values())e.site=siteOf(e);toast('أضفت «'+st.n+'»');render()};
     E.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const st=cfg.sites[+b.dataset.sv];map.setView([st.la,st.ln],16);card.classList.remove('open')});
