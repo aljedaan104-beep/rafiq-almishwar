@@ -182,32 +182,36 @@ const daysTxt=c=>{const d=(c.days||[]).slice().sort();if(d.length===7)return'ك�
 const isPhone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
 // ================= التشفير والاتصال =================
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+// نتصل بأكثر من خدمة بنفس الوقت، وننشر على الكل، عشان لو شبكة الموظف أو المدير تحجب وحدة تشتغل الثانية
+// الأولى على المنفذ 443 (نفس منفذ مواقع الإنترنت العادية) لأنه نادراً ما ينحجب
+const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const te=new TextEncoder(),td=new TextDecoder();
 const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
 let myId=LS.get('rafiq.uid','');if(!myId){myId=rnd(10);LS.set('rafiq.uid',myId)}
-const net={room:null,key:null,ck:null,cli:null,status:'off',subs:['cfg','m/+'],onMsg:null,onStatus:null,pend:{}};
+const net={room:null,key:null,ck:null,clis:[],started:false,status:'off',subs:['cfg','m/+'],onMsg:null,onStatus:null,mine:{},seen:{}};
 const base=()=>'rafiq/team1/'+net.room;
 async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},net.ck,te.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
 async function dec(s){const b=ub64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},net.ck,b.slice(12))))}
-async function pub(topic,obj){if(!net.cli||!net.cli.connected){net.pend[topic]=obj;return}net.cli.publish(base()+'/'+topic,obj===null?'':await enc(obj),{retain:true,qos:1})}
-function setStatus(s){net.status=s;net.onStatus&&net.onStatus(s)}
-async function openRoom(room,key){try{net.ck=await crypto.subtle.importKey('raw',ub64(key),'AES-GCM',false,['encrypt','decrypt'])}catch(e){toast('الرابط غير صالح');return false}net.room=room;net.key=key;connect();return true}
-async function connect(){if(net.cli)return;setStatus('wait');
-  try{if(!window.mqtt)await loadJS('https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js')}catch(e){setStatus('off');setTimeout(connect,15000);return}
+const upClis=()=>net.clis.filter(c=>c.connected);
+async function pub(topic,obj){if(!net.ck){(net.q=net.q||[]).push([topic,obj]);return}const t=base()+'/'+topic,payload=obj===null?'':await enc(obj);net.mine[t]=payload;
+  for(const c of upClis()){try{c.publish(t,payload,{retain:true,qos:1})}catch(e){}}}
+function updStatus(){const s=upClis().length?'on':net.started?'wait':'off';if(s!==net.status){net.status=s;net.onStatus&&net.onStatus(s)}}
+async function openRoom(room,key){try{net.ck=await crypto.subtle.importKey('raw',ub64(key),'AES-GCM',false,['encrypt','decrypt'])}catch(e){toast('الرابط غير صالح');return false}net.room=room;net.key=key;const q=net.q||[];net.q=[];for(const[t,o]of q)await pub(t,o);connect();return true}
+async function connect(){if(net.started)return;net.started=true;updStatus();
+  try{if(!window.mqtt)await loadJS('https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js')}catch(e){net.started=false;updStatus();setTimeout(connect,15000);return}
   const M=window.mqtt.connect?window.mqtt:window.mqtt.default;
-  for(const url of BROKERS){
-    const ok=await new Promise(res=>{const cli=M.connect(url,{clientId:'rt_'+myId+'_'+rnd(4),clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:9000});
-      let done=false;const fail=()=>{if(done)return;done=true;try{cli.end(true)}catch(e){}res(false)};const tm=setTimeout(fail,10000);
-      cli.on('connect',async()=>{if(!done){done=true;clearTimeout(tm);net.cli=cli;res(true)}setStatus('on');for(const s of net.subs)cli.subscribe(base()+'/'+s,{qos:1});const p=net.pend;net.pend={};for(const t in p)await pub(t,p[t])});
-      cli.on('message',async(topic,payload)=>{const rel=topic.slice(base().length+1),str=payload.toString();let data=null;if(str){try{data=await dec(str)}catch(e){return}}net.onMsg&&net.onMsg(rel,data)});
-      cli.on('reconnect',()=>{if(net.cli===cli)setStatus('wait')});cli.on('offline',()=>{if(net.cli===cli)setStatus('off')});cli.on('error',()=>{if(!done)fail()})});
-    if(ok)return}
-  setStatus('off');setTimeout(()=>{if(!net.cli)connect()},15000)}
-function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);if(net.cli&&net.cli.connected)net.cli.subscribe(base()+'/'+rel,{qos:1})}
-function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);if(net.cli&&net.cli.connected)net.cli.unsubscribe(base()+'/'+rel)}
+  for(const url of BROKERS){let cli;try{cli=M.connect(url,{clientId:'rt_'+myId+'_'+rnd(4),clean:true,keepalive:30,reconnectPeriod:6000,connectTimeout:10000})}catch(e){continue}
+    net.clis.push(cli);
+    cli.on('connect',()=>{for(const s of net.subs)cli.subscribe(base()+'/'+s,{qos:1});
+      for(const t in net.mine){try{cli.publish(t,net.mine[t],{retain:true,qos:1})}catch(e){}}updStatus()});
+    cli.on('message',async(topic,payload)=>{const str=payload.toString();if(net.seen[topic]===str)return;net.seen[topic]=str;
+      const rel=topic.slice(base().length+1);let data=null;if(str){try{data=await dec(str)}catch(e){return}}net.onMsg&&net.onMsg(rel,data)});
+    for(const ev of['close','offline','reconnect','error'])cli.on(ev,updStatus)}}
+function closeAll(){for(const c of net.clis){try{c.end(true)}catch(e){}}net.clis=[];net.started=false;updStatus()}
+function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);for(const c of upClis())c.subscribe(base()+'/'+rel,{qos:1})}
+function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);for(const c of upClis())c.unsubscribe(base()+'/'+rel)}
 async function shareText(t){if(navigator.share){try{await navigator.share({title:'متابعة الفريق',text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)}
 async function copy(t){
   try{await navigator.clipboard.writeText(t);toast('تم نسخ الرابط، الصقه للموظف');return}catch(e){}
@@ -221,7 +225,7 @@ const pageUrl=()=>location.origin+location.pathname;
 // =====================================================================
 // ======================  الموظف  =====================================
 // =====================================================================
-function employee(room,key){
+function employee(room,key,hint){
   $('empView').hidden=false;
   let cfg=null,me=LSj('rafiq.teamMe',null),watch=null,pos=null,acc=null,lastSent=0,lastSentPos=null,logT=0,wakeL=null,keepAwake=LS.get('rafiq.teamWake','1')==='1',state='wait';
   if(me&&me.room!==room)me=null;
@@ -231,6 +235,7 @@ function employee(room,key){
   net.onMsg=(rel,d)=>{if(rel==='cfg'&&d){cfg={co:String(d.co||'الشركة').slice(0,40),s:d.s||'06:00',e:d.e||'18:00',days:Array.isArray(d.days)?d.days.filter(x=>x>=0&&x<7):[0,1,2,3,4,5,6]};LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));tick();render()}};
   net.onStatus=()=>render();
   cfg=LSj('rafiq.teamCfg.'+room,null);
+  if(!cfg&&hint){try{const d=JSON.parse(td.decode(ub64(hint)));if(d&&d.co)cfg={co:String(d.co).slice(0,40),s:d.s||'06:00',e:d.e||'18:00',days:Array.isArray(d.days)?d.days.filter(x=>x>=0&&x<7):[0,1,2,3,4,5,6]}}catch(e){}}
   openRoom(room,key);
 
   function render(){const E=$('ec');
@@ -249,7 +254,7 @@ function employee(room,key){
       :`<div class="hero"><h1>جاري تحميل طلب الشركة…</h1><p>${net.status==='off'?'تأكد من اتصالك بالإنترنت.':'لحظات.'}</p></div>`;
       if($('eOk'))$('eOk').onclick=()=>{const n=$('eName').value.trim();if(n.length<2){$('eName').focus();return toast('اكتب اسمك')}
         me={room,name:n,ok:true,at:Date.now()};LS.set('rafiq.teamMe',JSON.stringify(me));toast('شكراً '+n);tick(true);render()};
-      if($('eNo'))$('eNo').onclick=()=>{E.innerHTML=`<div class="hero"><h1>ما وافقت</h1><p>ما انرسل أي شي من بياناتك. تقدر تقفل الصفحة.</p></div>`;try{net.cli&&net.cli.end(true)}catch(e){}};
+      if($('eNo'))$('eNo').onclick=()=>{E.innerHTML=`<div class="hero"><h1>ما وافقت</h1><p>ما انرسل أي شي من بياناتك. تقدر تقفل الصفحة.</p></div>`;closeAll()};
       return}
     const on=state==='on',out=state==='out';
     E.innerHTML=`<div class="thead"><div><div class="ttl2">${esc(cfg?cfg.co:'')}</div><div class="fine">${esc(me.name)}</div></div><span class="dot ${net.status}" title="الاتصال"></span></div>
@@ -345,7 +350,8 @@ function admin(room,key){
   $('grab').onclick=()=>card.classList.toggle('open');
   const map=L.map('map',{zoomControl:false}).setView([24.7136,46.6753],11);map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
-  const empUrl=()=>pageUrl()+'#join='+room+'.'+key, admUrl=()=>pageUrl()+'#admin='+room+'.'+key;
+  const cfgHint=()=>cfg?'.'+b64u(te.encode(JSON.stringify({co:cfg.co,s:cfg.s,e:cfg.e,days:cfg.days}))):'';
+  const empUrl=()=>pageUrl()+'#join='+room+'.'+key+cfgHint(), admUrl=()=>pageUrl()+'#admin='+room+'.'+key;
   const inviteMsg=()=>`${cfg?cfg.co:'الإدارة'} تطلب منك مشاركة موقعك وقت الدوام فقط (${cfg?fmtHM(cfg.s)+' – '+fmtHM(cfg.e):''}).\nافتح الرابط واقرأ التفاصيل واضغط «أوافق»:\n${empUrl()}`;
   net.subs=['cfg','m/+','log/+/'+logDay];
   net.onStatus=()=>render();
@@ -497,8 +503,8 @@ function setup(){$('empView').hidden=false;$('ec').innerHTML=`<div class="hero">
     net.room=room;pub('cfg',c);$('empView').hidden=true;try{history.replaceState(null,'','#admin='+room+'.'+key)}catch(e){}admin(room,key);setTimeout(()=>toast('جاهزة! اضغط «أرسل رابط الموافقة» لكل موظف',6000),400)}}
 
 // ================= البداية =================
-const h=String(location.hash),mJ=h.match(/join=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})/),mA=h.match(/admin=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})/),adm=LSj('rafiq.teamAdmin',null);
-if(mJ)employee(mJ[1],mJ[2]);
+const h=String(location.hash),mJ=h.match(/join=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})(?:\.([A-Za-z0-9_-]+))?/),mA=h.match(/admin=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})/),adm=LSj('rafiq.teamAdmin',null);
+if(mJ)employee(mJ[1],mJ[2],mJ[3]);
 else if(mA){LS.set('rafiq.teamAdmin',JSON.stringify({room:mA[1],key:mA[2]}));admin(mA[1],mA[2])}
 else if(adm)admin(adm.room,adm.key);
 else setup();
