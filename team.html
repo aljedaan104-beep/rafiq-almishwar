@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="متابعة الفريق">
+<title>متابعة الفريق</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="متابعة الفريق: طلب مشاركة الموقع وقت الدوام">
+<meta property="og:description" content="افتح الرابط، اقرأ التفاصيل، واضغط «أوافق». الموقع يُرسل وقت الدوام فقط.">
+<meta property="og:image" content="https://aljedaan104-beep.github.io/rafiq-almishwar/og.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+/* VOICE: مهني وواضح ويحترم خصوصية الموظف. IDEA: لوحة تشغيل صغيرة لفريق ميداني. PICTURE: خريطة الفريق للمدير، ودائرة حالة كبيرة للموظف.
+   COLOUR: ليل وحبر داكن مع أخضر «في الدوام» وبرتقالي للتنبيه. TYPE: Readex Pro للعناوين والأوقات، Tajawal للنص. LAYOUT: خريطة + بطاقة للمدير، شاشة وحدة للموظف */
+:root{color-scheme:light dark;--bg:#f4ede0;--glass:rgba(255,251,244,.92);--solid:#fffaf2;--ink:#1d1812;--mut:#7b6f60;--line:rgba(70,45,15,.13);--acc:#e8622a;--grn:#15804f;--chip:rgba(70,45,15,.06);--ch:240px;--sh:0 10px 30px rgba(40,25,10,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--glass:rgba(19,23,30,.9);--solid:#1a2029;--ink:#f3ecdf;--mut:#a39886;--line:rgba(255,255,255,.1);--acc:#ff7a3d;--grn:#1f9a62;--chip:rgba(255,255,255,.06);--sh:0 10px 30px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--sh)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.v{display:grid;gap:12px}
+.ttl{margin:0;font:700 24px/1.25 "Readex Pro",sans-serif}
+.ttl2{font:700 19px/1.2 "Readex Pro",sans-serif}
+.sub{margin:0;color:var(--mut);font-size:15px}
+.fine{margin:0;color:var(--mut);font-size:13px}
+.btn{min-height:48px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--solid);cursor:pointer;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font-size:15px;text-decoration:none}
+.btn .i{width:20px;height:20px}
+.btn.pri{background:var(--acc);border-color:transparent;color:#fff}
+.btn.grn{background:var(--grn);border-color:transparent;color:#fff}
+.btn.big{min-height:60px;font-size:18px;border-radius:18px;width:100%}
+.btn.ghost{background:transparent}
+.btn.danger{color:#e2483d}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.in{width:100%;min-height:50px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--chip);font-size:16px;outline:none}
+.in:focus{border-color:var(--acc)}
+.in.lg{min-height:58px;font-size:19px;font-weight:700}
+label.lb{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:-6px}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--chip);border:1px solid var(--line);cursor:pointer;font-weight:700;font-size:14px}
+.days input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.ib{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--solid);display:grid;place-items:center;cursor:pointer;padding:0;flex:none;color:var(--ink)}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#9aa;flex:none;display:inline-block}
+.dot.on{background:#2fd17d;animation:ping 1.8s infinite}
+.dot.wait{background:#f2b43a}
+@keyframes ping{0%{box-shadow:0 0 0 0 #2fd17d88}70%,100%{box-shadow:0 0 0 8px #2fd17d00}}
+#toast{position:fixed;z-index:3000;inset-inline:16px;top:max(16px,env(safe-area-inset-top));margin:auto;max-width:420px;padding:12px 16px;border-radius:14px;text-align:center;font-weight:700;opacity:0;transform:translateY(-8px);transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14a6 6 0 0 1 3 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<!-- ======== شاشة الموظف ======== -->
+<style>
+.emp{min-height:100%;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
+.ecard{width:min(460px,100%);border-radius:28px;padding:20px;display:grid;gap:14px}
+.hero{border-radius:22px;padding:20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#2c8d63 0,#15573e 50%,#0d2a20 100%);display:grid;gap:6px}
+.hero h1{margin:0;font:700 24px/1.25 "Readex Pro",sans-serif}
+.hero p{margin:0;opacity:.92}
+.facts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.facts li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:var(--chip)}
+.facts li .i{color:var(--grn);margin-top:2px}
+.facts b{display:block}
+.ring{width:190px;height:190px;margin:6px auto;border-radius:50%;display:grid;place-items:center;text-align:center;border:10px solid var(--line);padding:16px}
+.ring.on{border-color:#2fd17d;box-shadow:0 0 0 0 #2fd17d55;animation:ring 2.4s infinite}
+.ring.out{border-color:#9aa3}
+.ring.wait{border-color:#f2b43a}
+@keyframes ring{70%{box-shadow:0 0 0 18px #2fd17d00}100%{box-shadow:0 0 0 0 #2fd17d00}}
+.ring b{display:block;font:700 22px/1.2 "Readex Pro",sans-serif}
+.ring small{color:var(--mut)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kv div{background:var(--chip);border-radius:14px;padding:10px 12px}
+.kv b{display:block;font:600 18px "Readex Pro",sans-serif;white-space:nowrap}
+.kv span{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--acc);margin:0}
+</style>
+<main class="emp" id="empView" hidden><div class="ecard glass" id="ec"></div></main>
+
+<!-- ======== لوحة المدير ======== -->
+<style>
+#map{position:fixed;inset:0;z-index:1;background:#d9cdb6;direction:ltr}
+@media(max-width:899px){.leaflet-bottom{bottom:var(--ch)}}
+.leaflet-control-attribution{font-size:10px}
+.card{position:fixed;z-index:1200;inset-inline:0;bottom:0;border-radius:26px 26px 0 0;padding:0 18px calc(18px + env(safe-area-inset-bottom));max-height:72dvh;overflow:auto;overscroll-behavior:contain}
+@media(min-width:900px){.card{inset-inline-start:16px;inset-inline-end:auto;bottom:16px;top:16px;width:420px;border-radius:26px;max-height:none}}
+.grab{display:grid;place-items:center;width:100%;height:26px;border:0;background:none;cursor:pointer;padding:0}
+.grab span{width:44px;height:5px;border-radius:9px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.card:not(.open) .more{display:none}
+@media(min-width:900px){.card .more{display:grid!important}.grab{display:none}}
+.fab{position:fixed;z-index:1050;inset-inline-start:12px;bottom:calc(var(--ch) + 14px);width:52px;height:52px;border-radius:16px;display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
+@media(min-width:900px){.fab{inset-inline-start:auto;inset-inline-end:16px;bottom:24px}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpis div{background:var(--chip);border-radius:14px;padding:8px 12px}
+.kpis b{display:block;font:700 24px "Readex Pro",sans-serif}
+.kpis span{font-size:12px;color:var(--mut)}
+.emp-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--chip);border:1px solid var(--line)}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 17px "Readex Pro",sans-serif;color:#fff;background:var(--c);position:relative}
+.av .dot{position:absolute;bottom:-1px;inset-inline-end:-1px;border:2px solid var(--solid)}
+.emp-row .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emp-row .m{font-size:13px;color:var(--mut)}
+.acts{display:flex;gap:6px}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:16px;text-align:center;color:var(--mut)}
+.hist{display:grid;gap:10px;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,#8b5cf6 45%,transparent);background:color-mix(in srgb,#8b5cf6 10%,transparent)}
+.mk{position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%)}
+.mk b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font:700 16px "Readex Pro",sans-serif;border:3px solid #fff;box-shadow:0 3px 10px #0006}
+.mk span{margin-top:3px;padding:1px 8px;border-radius:8px;background:rgba(14,17,22,.8);color:#fff;font:700 12px Tajawal,sans-serif;white-space:nowrap;direction:rtl}
+.mk.stale b{filter:grayscale(.9);opacity:.7}
+.pop{direction:rtl;font:15px/1.5 Tajawal,sans-serif;text-align:center;min-width:150px}
+.hpin{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px #0006}
+</style>
+<div id="adminView" hidden>
+  <div id="map" role="application" aria-label="خريطة الفريق"></div>
+  <button class="fab glass" id="fFit" aria-label="اعرض الكل"><svg class="i"><use href="#i-fit"/></svg></button>
+  <section class="card glass" id="card"><button class="grab" id="grab" aria-label="تكبير أو تصغير"><span></span></button><div id="cv"></div></section>
+</div>
+<div id="toast" class="glass" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ================= أدوات =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LSj=(k,d)=>{try{const v=JSON.parse(LS.get(k,'null'));return v==null?d:v}catch(e){return d}};
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)}
+const ico=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+function hav(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmtD=m=>!m?'0 م':m<1000?Math.round(m)+' م':(m/1000).toFixed(1)+' كم';
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+// توقيت الرياض (UTC+3 بدون توقيت صيفي)
+const ry=(t=Date.now())=>{const d=new Date(t+3*3600e3);return{day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes(),wd:d.getUTCDay()}};
+const toMin=s=>{const[h,m]=String(s).split(':').map(Number);return h*60+(m||0)};
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const fmtHM=s=>{const m=toMin(s),h=Math.floor(m/60),mi=m%60,ap=h<12?'ص':'م',h12=h%12||12;return h12+(mi?':'+String(mi).padStart(2,'0'):'')+' '+ap};
+const fmtTime=t=>t?new Date(t).toLocaleTimeString('ar-SA-u-nu-latn',{timeZone:'Asia/Riyadh',hour:'numeric',minute:'2-digit'}):'—';
+function ago(t){const s=Math.max(0,(Date.now()-t)/1000);if(s<45)return'الحين';if(s<90)return'قبل دقيقة';if(s<3600)return'قبل '+Math.round(s/60)+' د';if(s<86400)return'قبل '+Math.round(s/3600)+' س';return'قبل '+Math.round(s/86400)+' يوم'}
+function inHours(c,t){if(!c)return false;const r=ry(t);return(c.days||[]).includes(r.wd)&&r.min>=toMin(c.s)&&r.min<toMin(c.e)}
+const daysTxt=c=>{const d=(c.days||[]).slice().sort();if(d.length===7)return'كل الأيام';return d.map(i=>DAYS[i]).join('، ')};
+const isPhone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+// ================= التشفير والاتصال =================
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const te=new TextEncoder(),td=new TextDecoder();
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
+let myId=LS.get('rafiq.uid','');if(!myId){myId=rnd(10);LS.set('rafiq.uid',myId)}
+const net={room:null,key:null,ck:null,cli:null,status:'off',subs:['cfg','m/+'],onMsg:null,onStatus:null,pend:{}};
+const base=()=>'rafiq/team1/'+net.room;
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},net.ck,te.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
+async function dec(s){const b=ub64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},net.ck,b.slice(12))))}
+async function pub(topic,obj){if(!net.cli||!net.cli.connected){net.pend[topic]=obj;return}net.cli.publish(base()+'/'+topic,obj===null?'':await enc(obj),{retain:true,qos:1})}
+function setStatus(s){net.status=s;net.onStatus&&net.onStatus(s)}
+async function openRoom(room,key){try{net.ck=await crypto.subtle.importKey('raw',ub64(key),'AES-GCM',false,['encrypt','decrypt'])}catch(e){toast('الرابط غير صالح');return false}net.room=room;net.key=key;connect();return true}
+async function connect(){if(net.cli)return;setStatus('wait');
+  try{if(!window.mqtt)await loadJS('https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js')}catch(e){setStatus('off');setTimeout(connect,15000);return}
+  const M=window.mqtt.connect?window.mqtt:window.mqtt.default;
+  for(const url of BROKERS){
+    const ok=await new Promise(res=>{const cli=M.connect(url,{clientId:'rt_'+myId+'_'+rnd(4),clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:9000});
+      let done=false;const fail=()=>{if(done)return;done=true;try{cli.end(true)}catch(e){}res(false)};const tm=setTimeout(fail,10000);
+      cli.on('connect',async()=>{if(!done){done=true;clearTimeout(tm);net.cli=cli;res(true)}setStatus('on');for(const s of net.subs)cli.subscribe(base()+'/'+s,{qos:1});const p=net.pend;net.pend={};for(const t in p)await pub(t,p[t])});
+      cli.on('message',async(topic,payload)=>{const rel=topic.slice(base().length+1),str=payload.toString();let data=null;if(str){try{data=await dec(str)}catch(e){return}}net.onMsg&&net.onMsg(rel,data)});
+      cli.on('reconnect',()=>{if(net.cli===cli)setStatus('wait')});cli.on('offline',()=>{if(net.cli===cli)setStatus('off')});cli.on('error',()=>{if(!done)fail()})});
+    if(ok)return}
+  setStatus('off');setTimeout(()=>{if(!net.cli)connect()},15000)}
+function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);if(net.cli&&net.cli.connected)net.cli.subscribe(base()+'/'+rel,{qos:1})}
+function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);if(net.cli&&net.cli.connected)net.cli.unsubscribe(base()+'/'+rel)}
+async function shareText(t){if(navigator.share){try{await navigator.share({title:'متابعة الفريق',text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('تم النسخ')}catch(e){toast('ما قدرت أنسخ، انسخ الرابط يدوياً');const ta=document.createElement('textarea');ta.className='in';ta.value=t;$('cv')?.prepend(ta);ta.select()}}
+function openWhatsApp(t){if(isPhone)location.href='whatsapp://send?text='+encodeURIComponent(t);else{const w=window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');if(!w)copy(t)}}
+const pageUrl=()=>location.origin+location.pathname;
+
+// =====================================================================
+// ======================  الموظف  =====================================
+// =====================================================================
+function employee(room,key){
+  $('empView').hidden=false;
+  let cfg=null,me=LSj('rafiq.teamMe',null),watch=null,pos=null,acc=null,lastSent=0,lastSentPos=null,logT=0,wakeL=null,keepAwake=LS.get('rafiq.teamWake','1')==='1',state='wait';
+  if(me&&me.room!==room)me=null;
+  const logKey=()=>'rafiq.teamlog.'+room+'.'+ry().day;
+  let log=LSj(logKey(),null);if(!log||!Array.isArray(log.p))log={p:[],first:0,last:0};log.day=ry().day;
+  net.subs=['cfg'];
+  net.onMsg=(rel,d)=>{if(rel==='cfg'&&d){cfg={co:String(d.co||'الشركة').slice(0,40),s:d.s||'06:00',e:d.e||'18:00',days:Array.isArray(d.days)?d.days.filter(x=>x>=0&&x<7):[0,1,2,3,4,5,6]};LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));tick();render()}};
+  net.onStatus=()=>render();
+  cfg=LSj('rafiq.teamCfg.'+room,null);
+  openRoom(room,key);
+
+  function render(){const E=$('ec');
+    if(!me||!me.ok){
+      E.innerHTML=cfg?`<div class="hero"><h1>${esc(cfg.co)} تطلب مشاركة موقعك وقت الدوام</h1><p>اقرأ التفاصيل، وإذا وافقت اكتب اسمك واضغط «أوافق».</p></div>
+        <ul class="facts">
+          <li>${ico('loc')}<span><b>وش ينجمع</b>موقعك الجغرافي ووقت تسجيله، وأول وآخر ظهور لك في اليوم.</span></li>
+          <li>${ico('clock')}<span><b>متى</b>من ${esc(fmtHM(cfg.s))} إلى ${esc(fmtHM(cfg.e))} · ${esc(daysTxt(cfg))}. خارج هذا الوقت ما يُرسل أي شي.</span></li>
+          <li>${ico('users')}<span><b>مين يشوفه</b>إدارة ${esc(cfg.co)} فقط، ولغرض متابعة سير العمل وتسجيل الحضور.</span></li>
+          <li>${ico('shield')}<span><b>حقك</b>تقدر تسحب موافقتك في أي وقت من نفس هذي الصفحة، ويوقف الإرسال فوراً.</span></li>
+        </ul>
+        <input class="in lg" id="eName" maxlength="30" placeholder="اسمك الكامل" value="${esc(me?.name||'')}" autocomplete="name">
+        <button class="btn pri big" id="eOk">${ico('check')}أوافق</button>
+        <button class="btn ghost" id="eNo">لا أوافق</button>
+        <p class="fine" style="text-align:center">بعد «أوافق» بيطلب منك الجوال السماح بالموقع، اختر «سماح».</p>`
+      :`<div class="hero"><h1>جاري تحميل طلب الشركة…</h1><p>${net.status==='off'?'تأكد من اتصالك بالإنترنت.':'لحظات.'}</p></div>`;
+      if($('eOk'))$('eOk').onclick=()=>{const n=$('eName').value.trim();if(n.length<2){$('eName').focus();return toast('اكتب اسمك')}
+        me={room,name:n,ok:true,at:Date.now()};LS.set('rafiq.teamMe',JSON.stringify(me));toast('شكراً '+n);tick(true);render()};
+      if($('eNo'))$('eNo').onclick=()=>{E.innerHTML=`<div class="hero"><h1>ما وافقت</h1><p>ما انرسل أي شي من بياناتك. تقدر تقفل الصفحة.</p></div>`;try{net.cli&&net.cli.end(true)}catch(e){}};
+      return}
+    const on=state==='on',out=state==='out';
+    E.innerHTML=`<div class="thead"><div><div class="ttl2">${esc(cfg?cfg.co:'')}</div><div class="fine">${esc(me.name)}</div></div><span class="dot ${net.status}" title="الاتصال"></span></div>
+      <div class="ring ${state}"><div><b>${on?'في الدوام':out?'خارج الدوام':'جاري التشغيل…'}</b><small>${on?'موقعك يُرسل للإدارة':out?'ما يُرسل أي شي الحين':'لحظات'}</small></div></div>
+      <div class="kv">
+        <div><b>${cfg?esc(fmtHM(cfg.s)+' – '+fmtHM(cfg.e)):'—'}</b><span>وقت الدوام</span></div>
+        <div><b>${log.first?esc(fmtTime(log.first)):'—'}</b><span>أول ظهور اليوم</span></div>
+        <div><b>${lastSent?esc(fmtTime(lastSent)):'—'}</b><span>آخر إرسال</span></div>
+        <div><b>${acc?'±'+Math.round(acc)+' م':'—'}</b><span>دقة الموقع</span></div>
+      </div>
+      ${on?`<label class="chk"><input type="checkbox" id="eWake" ${keepAwake?'checked':''}> خلّ الشاشة شغالة (أنصح بتوصيل الشاحن)</label>
+      <p class="fine">خلّ هذي الصفحة مفتوحة وقت الدوام. إذا قفلت الشاشة أو طلعت منها يوقف الإرسال لين ترجع.</p>`:''}
+      ${net.status!=='on'?'<p class="fine" style="color:#d08a00">ما فيه اتصال الحين، بيرجع الإرسال تلقائياً أول ما يتصل.</p>':''}
+      <button class="btn ghost danger" id="eStop">${ico('x')}سحب الموافقة وإيقاف المشاركة</button>`;
+    if($('eWake'))$('eWake').onchange=e=>{keepAwake=e.target.checked;LS.set('rafiq.teamWake',keepAwake?'1':'0');wake()};
+    $('eStop').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent='متأكد؟ اضغط مرة ثانية';return}withdraw()}}
+
+  function startWatch(){if(watch!==null||!navigator.geolocation)return;
+    watch=navigator.geolocation.watchPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];acc=p.coords.accuracy;send();render()},
+      e=>{if(e.code===1){toast('لازم تسمح بالموقع من إعدادات المتصفح عشان يشتغل',6000)}},{enableHighAccuracy:true,maximumAge:10000,timeout:30000})}
+  function stopWatch(){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}pos=null}
+  async function send(force){if(state!=='on'||!pos)return;const now=Date.now();
+    if(log.day!==ry().day){log={day:ry().day,p:[],first:0,last:0}}
+    const moved=lastSentPos?hav(lastSentPos,pos):Infinity;
+    if(!force&&now-lastSent<30000&&moved<25)return;
+    lastSent=now;lastSentPos=pos.slice();
+    if(!log.first)log.first=now;log.last=now;log.day=ry().day;
+    const lp=log.p[log.p.length-1];if(!lp||hav(lp,pos)>=25||now/1000-lp[2]>300)log.p.push([+pos[0].toFixed(5),+pos[1].toFixed(5),Math.round(now/1000)]);
+    LS.set(logKey(),JSON.stringify(log));
+    pub('m/'+myId,{n:me.name,la:+pos[0].toFixed(6),ln:+pos[1].toFixed(6),a:Math.round(acc||0),t:now,st:'on',first:log.first,day:log.day});
+    if(force||now-logT>120000){logT=now;pushLog()}}
+  function pushLog(){if(!log.p.length)return;let p=log.p;if(p.length>450){const step=p.length/450;p=Array.from({length:450},(_,i)=>log.p[Math.floor(i*step)]).concat([log.p[log.p.length-1]])}
+    pub('log/'+myId+'/'+log.day,{n:me.name,p,first:log.first,last:log.last})}
+  async function wake(){try{if(keepAwake&&state==='on'&&'wakeLock' in navigator&&document.visibilityState==='visible'){if(!wakeL)wakeL=await navigator.wakeLock.request('screen')}else if(wakeL){await wakeL.release();wakeL=null}}catch(e){}}
+  function tick(force){if(!me||!me.ok||!cfg)return;const want=inHours(cfg)?'on':'out';
+    if(want!==state){const was=state;state=want;
+      if(state==='on'){startWatch();if(was!=='wait')toast('بدأ وقت الدوام، موقعك يُرسل')}
+      else{if(was==='on'){pushLog();pub('m/'+myId,{n:me.name,t:Date.now(),st:'out',first:log.first,last:log.last,day:log.day})}else pub('m/'+myId,{n:me.name,t:Date.now(),st:'out',first:log.first||0,last:log.last||0,day:ry().day});stopWatch()}
+      wake();render()}
+    else if(force&&state==='on')send(true)}
+  function withdraw(){stopWatch();state='wait';pub('m/'+myId,{n:me.name,t:Date.now(),st:'stop'});
+    me.ok=false;LS.set('rafiq.teamMe',JSON.stringify(me));wake();
+    $('ec').innerHTML=`<div class="hero"><h1>سحبت موافقتك</h1><p>وقف إرسال موقعك، وبتظهر للإدارة إنك أوقفت المشاركة. تقدر توافق من جديد بفتح نفس الرابط.</p></div>`}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();send(true);wake()}else if(log.p.length)LS.set(logKey(),JSON.stringify(log))});
+  setInterval(()=>{tick();if(state==='on')send()},20000);
+  render();tick();
+  window.__emp={get state(){return state},get log(){return log},tick,setCfg(c){cfg=c;tick();render()}};
+}
+
+// =====================================================================
+// ======================  المدير  =====================================
+// =====================================================================
+function admin(room,key){
+  $('adminView').hidden=false;document.body.style.overflow='hidden';
+  let cfg=LSj('rafiq.teamCfg.'+room,null);const emps=new Map();let view='list',hist=null,histLayer=null;
+  const COLORS=['#ff7a3d','#0fb38f','#3d8bff','#e0a91b','#d35bd0','#5fb836','#ff4f6d','#18b6d6','#8b5cf6','#f97316'];
+  const colorOf=id=>COLORS[[...id].reduce((s,c)=>s+c.charCodeAt(0),0)%COLORS.length];
+  const card=$('card');new ResizeObserver(()=>document.documentElement.style.setProperty('--ch',(matchMedia('(min-width:900px)').matches?0:card.offsetHeight)+'px')).observe(card);
+  $('grab').onclick=()=>card.classList.toggle('open');
+  const map=L.map('map',{zoomControl:false}).setView([24.7136,46.6753],11);map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  const empUrl=()=>pageUrl()+'#join='+room+'.'+key, admUrl=()=>pageUrl()+'#admin='+room+'.'+key;
+  const inviteMsg=()=>`${cfg?cfg.co:'الإدارة'} تطلب منك مشاركة موقعك وقت الدوام فقط (${cfg?fmtHM(cfg.s)+' – '+fmtHM(cfg.e):''}).\nافتح الرابط واقرأ التفاصيل واضغط «أوافق»:\n${empUrl()}`;
+  net.subs=['cfg','m/+'];
+  net.onStatus=()=>render();
+  net.onMsg=(rel,d)=>{
+    if(rel==='cfg'){if(d){cfg=d;LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));render()}return}
+    if(rel.startsWith('m/')){const id=rel.slice(2);if(!d){const e=emps.get(id);if(e&&e.mk)map.removeLayer(e.mk);emps.delete(id);render();return}upsert(id,d);return}
+    if(rel.startsWith('log/')&&hist){const[,id,day]=rel.split('/');if(id===hist.id&&day===hist.day){hist.data=d;hist.loading=false;drawHist();render()}}};
+  function icon(e){const stale=e.st!=='on'||Date.now()-e.t>10*60e3;return L.divIcon({className:'',html:`<div class="mk ${stale?'stale':''}" style="--c:${colorOf(e.id)}"><b>${esc((e.n||'؟')[0])}</b><span>${esc(e.n)}</span></div>`,iconSize:null,iconAnchor:[0,0]})}
+  function upsert(id,d){const prev=emps.get(id)||{id};const e={...prev,id,n:String(d.n||'موظف').slice(0,30),t:+d.t||0,st:d.st||'on',first:+d.first||0,last:+d.last||0,day:d.day||''};
+    if(isFinite(+d.la)&&isFinite(+d.ln)&&d.la!=null){e.la=+d.la;e.ln=+d.ln;e.a=+d.a||0}
+    if(e.la!=null&&e.st==='on'){if(!e.mk){e.mk=L.marker([e.la,e.ln],{icon:icon(e)}).addTo(map);e.mk.on('click',()=>{const x=emps.get(id);L.popup().setLatLng([x.la,x.ln]).setContent(`<div class="pop"><b>${esc(x.n)}</b><br>آخر تحديث: ${esc(ago(x.t))}<br>دقة ±${Math.round(x.a||0)} م</div>`).openOn(map)})}else{e.mk.setLatLng([e.la,e.ln]);e.mk.setIcon(icon(e))}}
+    else if(e.mk){map.removeLayer(e.mk);e.mk=null}
+    emps.set(id,e);render()}
+  function stLabel(e){const today=ry().day;
+    if(e.st==='stop')return['','سحب موافقته'];
+    if(e.st==='out')return['',e.day===today&&e.first?'انتهى دوامه':'خارج الدوام'];
+    if(Date.now()-e.t>10*60e3)return['wait','انقطع '+ago(e.t)];
+    return['on','في الدوام · '+ago(e.t)]}
+  function render(){const E=$('cv');if(!cfg){E.innerHTML='<div class="v"><div class="empty">جاري تحميل إعدادات الفريق…</div></div>';return}
+    if(view==='settings')return renderSettings();
+    const list=[...emps.values()].sort((a,b)=>(b.st==='on')-(a.st==='on')||a.n.localeCompare(b.n,'ar'));
+    const today=ry().day,onNow=list.filter(e=>e.st==='on'&&Date.now()-e.t<10*60e3).length,came=list.filter(e=>e.day===today&&e.first).length;
+    E.innerHTML=`<div class="v">
+      <div class="thead"><div style="min-width:0"><div class="ttl2">${esc(cfg.co)}</div><div class="fine"><span class="dot ${net.status}"></span> ${inHours(cfg)?'وقت الدوام الحين':'خارج وقت الدوام'} · ${esc(fmtHM(cfg.s))} – ${esc(fmtHM(cfg.e))}</div></div>
+        <button class="ib" id="aSet" aria-label="الإعدادات">${ico('cog')}</button></div>
+      <div class="kpis"><div><b>${onNow}</b><span>في الدوام الحين</span></div><div><b>${came}</b><span>حضروا اليوم</span></div><div><b>${list.length}</b><span>كل الموظفين</span></div></div>
+      ${hist?renderHist():''}
+      <button class="btn pri" id="aInv">${ico('share')}أرسل رابط الموافقة لموظف</button>
+      <div class="more v">
+        ${list.map(e=>{const[dc,txt]=stLabel(e);return`<div class="emp-row"><div class="av" style="--c:${colorOf(e.id)}">${esc((e.n||'؟')[0])}<span class="dot ${dc}"></span></div>
+          <div><div class="n">${esc(e.n)}</div><div class="m">${esc(txt)}</div><div class="m">${e.day===today&&e.first?'حضر '+esc(fmtTime(e.first))+(e.st!=='on'&&e.last?' · انصرف '+esc(fmtTime(e.last)):''):'ما حضر اليوم'}</div></div>
+          <div class="acts">${e.mk?`<button class="ib" data-f="${esc(e.id)}" aria-label="وريني مكانه">${ico('loc')}</button>`:''}<button class="ib" data-h="${esc(e.id)}" aria-label="سجل التحركات">${ico('route')}</button></div></div>`}).join('')}
+        ${list.length?'':'<div class="empty">ما فيه موظفين للحين. اضغط «أرسل رابط الموافقة» وأرسله لكل موظف.</div>'}
+      </div></div>`;
+    $('aSet').onclick=()=>{view='settings';render();card.classList.add('open')};
+    $('aInv').onclick=()=>shareText(inviteMsg());
+    E.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const e=emps.get(b.dataset.f);if(e&&e.la!=null){map.setView([e.la,e.ln],16);card.classList.remove('open')}});
+    E.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>openHist(b.dataset.h,ry().day));
+    if(hist){$('hDay').onchange=e=>openHist(hist.id,e.target.value);$('hClose').onclick=closeHist;if($('hFit'))$('hFit').onclick=()=>{if(histLayer)map.fitBounds(histLayer.getBounds().pad(.2));card.classList.remove('open')}}}
+  function renderHist(){const d=hist.data,e=emps.get(hist.id);const dist=d&&d.p?d.p.reduce((s,x,i)=>i?s+hav(d.p[i-1],x):0,0):0;
+    return`<div class="hist"><div class="thead"><b>سجل ${esc(e?e.n:'')}</b><button class="ib" id="hClose" aria-label="إغلاق">${ico('x')}</button></div>
+      <input class="in" type="date" id="hDay" value="${esc(hist.day)}" max="${ry().day}">
+      ${hist.loading?'<p class="fine">جاري تحميل السجل…</p>':d&&d.p&&d.p.length?`<div class="kpis"><div><b style="font-size:18px">${esc(fmtTime(d.first))}</b><span>أول ظهور</span></div><div><b style="font-size:18px">${esc(fmtTime(d.last))}</b><span>آخر ظهور</span></div><div><b style="font-size:18px">${esc(fmtD(dist))}</b><span>المسافة</span></div></div><button class="btn" id="hFit">${ico('fit')}اعرض المسار على الخريطة</button>`:'<p class="fine">ما فيه سجل لهذا اليوم.</p>'}</div>`}
+  function openHist(id,day){if(hist)unsubscribe('log/'+hist.id+'/'+hist.day);if(histLayer){map.removeLayer(histLayer);histLayer=null}
+    hist={id,day,loading:true,data:null};subscribe('log/'+id+'/'+day);card.classList.add('open');render();
+    setTimeout(()=>{if(hist&&hist.id===id&&hist.day===day&&hist.loading){hist.loading=false;render()}},6000)}
+  function drawHist(){if(histLayer){map.removeLayer(histLayer);histLayer=null}const d=hist&&hist.data;if(!d||!d.p||d.p.length<1)return;
+    const ll=d.p.map(x=>[x[0],x[1]]);const c=colorOf(hist.id);
+    histLayer=L.featureGroup([L.polyline(ll,{color:c,weight:5,opacity:.9}),L.marker(ll[0],{icon:L.divIcon({className:'',html:`<div class="hpin" style="background:#15804f"></div>`,iconSize:[16,16],iconAnchor:[8,8]})}).bindTooltip('البداية '+fmtTime(d.first)),L.marker(ll[ll.length-1],{icon:L.divIcon({className:'',html:`<div class="hpin" style="background:#e2483d"></div>`,iconSize:[16,16],iconAnchor:[8,8]})}).bindTooltip('النهاية '+fmtTime(d.last))]).addTo(map);
+    map.fitBounds(histLayer.getBounds().pad(.2))}
+  function closeHist(){if(hist)unsubscribe('log/'+hist.id+'/'+hist.day);hist=null;if(histLayer){map.removeLayer(histLayer);histLayer=null}render()}
+  function renderSettings(){const E=$('cv');E.innerHTML=`<div class="v">
+      <div class="thead"><div class="ttl2">الإعدادات</div><button class="ib" id="sClose" aria-label="إغلاق">${ico('x')}</button></div>
+      ${settingsForm(cfg)}
+      <button class="btn pri" id="sSave">${ico('check')}حفظ التعديلات</button>
+      <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>رابط لوحة المدير</b><p class="fine">لفتح هذي اللوحة من جهاز ثاني. لا ترسله للموظفين.</p><button class="btn" id="sAdm">${ico('copy')}نسخ رابط المدير</button></div>
+      <button class="btn" id="sEmp">${ico('copy')}نسخ رابط الموظفين</button></div>`;
+    $('sClose').onclick=()=>{view='list';render()};
+    $('sSave').onclick=()=>{const c=readForm();if(!c)return;cfg=c;LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));pub('cfg',cfg);toast('حفظت الإعدادات ووصلت للموظفين');view='list';render()};
+    $('sAdm').onclick=()=>copy(admUrl());$('sEmp').onclick=()=>copy(empUrl())}
+  $('fFit').onclick=()=>{const pts=[...emps.values()].filter(e=>e.mk).map(e=>[e.la,e.ln]);if(!pts.length)return toast('ما فيه أحد في الدوام الحين');if(pts.length===1)map.setView(pts[0],15);else map.fitBounds(L.latLngBounds(pts).pad(.25))};
+  setInterval(()=>{for(const e of emps.values())if(e.mk)e.mk.setIcon(icon(e));render()},30000);
+  openRoom(room,key);render();
+  window.__adm={emps,render,get cfg(){return cfg},openHist};
+}
+
+// نموذج الإعدادات (مشترك بين الإنشاء والتعديل)
+function settingsForm(c){c=c||{co:'',s:'06:00',e:'18:00',days:[0,1,2,3,4,5,6]};
+  return`<label class="lb" for="fCo">اسم الشركة</label><input class="in lg" id="fCo" maxlength="40" placeholder="مثال: مؤسسة الجدعان للمقاولات" value="${esc(c.co)}">
+    <div class="grid2"><div class="v" style="gap:4px"><label class="lb" for="fS">بداية الدوام</label><input class="in" type="time" id="fS" value="${esc(c.s)}"></div><div class="v" style="gap:4px"><label class="lb" for="fE">نهاية الدوام</label><input class="in" type="time" id="fE" value="${esc(c.e)}"></div></div>
+    <label class="lb">أيام الدوام</label><div class="days">${DAYS.map((d,i)=>`<label><input type="checkbox" name="fD" value="${i}" ${(c.days||[]).includes(i)?'checked':''}>${d}</label>`).join('')}</div>`}
+function readForm(){const co=$('fCo').value.trim(),s=$('fS').value,e=$('fE').value,days=[...document.querySelectorAll('input[name=fD]:checked')].map(x=>+x.value);
+  if(!co){$('fCo').focus();toast('اكتب اسم الشركة');return null}if(!s||!e||toMin(e)<=toMin(s)){toast('تأكد من وقت البداية والنهاية');return null}if(!days.length){toast('اختر يوم واحد على الأقل');return null}
+  return{co:co.slice(0,40),s,e,days,t:Date.now()}}
+
+// إنشاء فريق جديد (أول مرة للمدير)
+function setup(){$('empView').hidden=false;$('ec').innerHTML=`<div class="hero"><h1>متابعة الفريق</h1><p>جهّز إعدادات الدوام، وبعدها ترسل رابط الموافقة لكل موظف.</p></div>${settingsForm()}<button class="btn pri big" id="cGo">${ico('check')}إنشاء لوحة المتابعة</button>
+  <p class="fine">المواقع تنرسل مشفّرة، ولا تنرسل إلا وقت الدوام وبعد موافقة الموظف.</p>`;
+  $('cGo').onclick=()=>{const c=readForm();if(!c)return;const room=rnd(10),key=b64u(crypto.getRandomValues(new Uint8Array(16)));
+    LS.set('rafiq.teamAdmin',JSON.stringify({room,key}));LS.set('rafiq.teamCfg.'+room,JSON.stringify(c));
+    net.room=room;pub('cfg',c);$('empView').hidden=true;try{history.replaceState(null,'','#admin='+room+'.'+key)}catch(e){}admin(room,key);setTimeout(()=>toast('جاهزة! اضغط «أرسل رابط الموافقة» لكل موظف',6000),400)}}
+
+// ================= البداية =================
+const h=String(location.hash),mJ=h.match(/join=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})/),mA=h.match(/admin=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{16,32})/),adm=LSj('rafiq.teamAdmin',null);
+if(mJ)employee(mJ[1],mJ[2]);
+else if(mA){LS.set('rafiq.teamAdmin',JSON.stringify({room:mA[1],key:mA[2]}));admin(mA[1],mA[2])}
+else if(adm)admin(adm.room,adm.key);
+else setup();
+}
+</script>
+</body>
+</html>
