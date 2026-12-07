@@ -193,7 +193,12 @@ async function connect(){if(net.cli)return;setStatus('wait');
 function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);if(net.cli&&net.cli.connected)net.cli.subscribe(base()+'/'+rel,{qos:1})}
 function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);if(net.cli&&net.cli.connected)net.cli.unsubscribe(base()+'/'+rel)}
 async function shareText(t){if(navigator.share){try{await navigator.share({title:'متابعة الفريق',text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)}
-async function copy(t){try{await navigator.clipboard.writeText(t);toast('تم النسخ')}catch(e){toast('ما قدرت أنسخ، انسخ الرابط يدوياً');const ta=document.createElement('textarea');ta.className='in';ta.value=t;$('cv')?.prepend(ta);ta.select()}}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);toast('تم نسخ الرابط، الصقه للموظف');return}catch(e){}
+  const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();
+  if(ok)return toast('تم نسخ الرابط، الصقه للموظف');
+  const box=document.createElement('textarea');box.className='in';box.value=t;box.readOnly=true;box.style.cssText='direction:ltr;font-size:13px;min-height:70px';($('cv')||$('ec')).prepend(box);box.focus();box.select();toast('حدد النص في الخانة وانسخه',4000)}
 function openWhatsApp(t){if(isPhone)location.href='whatsapp://send?text='+encodeURIComponent(t);else{const w=window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');if(!w)copy(t)}}
 const pageUrl=()=>location.origin+location.pathname;
 
@@ -319,6 +324,7 @@ function admin(room,key){
       <div class="kpis"><div><b>${onNow}</b><span>في الدوام الحين</span></div><div><b>${came}</b><span>حضروا اليوم</span></div><div><b>${list.length}</b><span>كل الموظفين</span></div></div>
       ${hist?renderHist():''}
       <button class="btn pri" id="aInv">${ico('share')}أرسل رابط الموافقة لموظف</button>
+      <div class="grid2"><button class="btn" id="aWa">${ico('chat')}واتساب</button><button class="btn" id="aCopy">${ico('copy')}نسخ الرابط</button></div>
       <div class="more v">
         ${list.map(e=>{const[dc,txt]=stLabel(e);return`<div class="emp-row"><div class="av" style="--c:${colorOf(e.id)}">${esc((e.n||'؟')[0])}<span class="dot ${dc}"></span></div>
           <div><div class="n">${esc(e.n)}</div><div class="m">${esc(txt)}</div><div class="m">${e.day===today&&e.first?'حضر '+esc(fmtTime(e.first))+(e.st!=='on'&&e.last?' · انصرف '+esc(fmtTime(e.last)):''):'ما حضر اليوم'}</div></div>
@@ -327,6 +333,8 @@ function admin(room,key){
       </div></div>`;
     $('aSet').onclick=()=>{view='settings';render();card.classList.add('open')};
     $('aInv').onclick=()=>shareText(inviteMsg());
+    $('aWa').onclick=()=>openWhatsApp(inviteMsg());
+    $('aCopy').onclick=()=>copy(empUrl());
     E.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const e=emps.get(b.dataset.f);if(e&&e.la!=null){map.setView([e.la,e.ln],16);card.classList.remove('open')}});
     E.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>openHist(b.dataset.h,ry().day));
     if(hist){$('hDay').onchange=e=>openHist(hist.id,e.target.value);$('hClose').onclick=closeHist;if($('hFit'))$('hFit').onclick=()=>{if(histLayer)map.fitBounds(histLayer.getBounds().pad(.2));card.classList.remove('open')}}}
