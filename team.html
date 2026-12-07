@@ -329,12 +329,15 @@ function admin(room,key){
         ${list.map(e=>{const[dc,txt]=stLabel(e);return`<div class="emp-row"><div class="av" style="--c:${colorOf(e.id)}">${esc((e.n||'؟')[0])}<span class="dot ${dc}"></span></div>
           <div><div class="n">${esc(e.n)}</div><div class="m">${esc(txt)}</div><div class="m">${e.day===today&&e.first?'حضر '+esc(fmtTime(e.first))+(e.st!=='on'&&e.last?' · انصرف '+esc(fmtTime(e.last)):''):'ما حضر اليوم'}</div></div>
           <div class="acts">${e.mk?`<button class="ib" data-f="${esc(e.id)}" aria-label="وريني مكانه">${ico('loc')}</button>`:''}<button class="ib" data-h="${esc(e.id)}" aria-label="سجل التحركات">${ico('route')}</button></div></div>`}).join('')}
-        ${list.length?'':'<div class="empty">ما فيه موظفين للحين. اضغط «أرسل رابط الموافقة» وأرسله لكل موظف.</div>'}
+        ${list.length?'':`<div class="empty v" style="text-align:start"><b style="color:var(--ink)">ما فيه موظفين للحين</b><span>هذا رابط الموافقة، انسخه وأرسله لكل موظف:</span>
+          <input class="in" id="aLink" readonly dir="ltr" style="font-size:13px" value="${esc(empUrl())}">
+          <button class="btn pri" id="aCopy2">${ico('copy')}نسخ الرابط</button></div>`}
       </div></div>`;
     $('aSet').onclick=()=>{view='settings';render();card.classList.add('open')};
     $('aInv').onclick=()=>shareText(inviteMsg());
     $('aWa').onclick=()=>openWhatsApp(inviteMsg());
     $('aCopy').onclick=()=>copy(empUrl());
+    if($('aCopy2')){$('aCopy2').onclick=()=>copy(empUrl());$('aLink').onclick=e=>e.target.select()}
     E.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const e=emps.get(b.dataset.f);if(e&&e.la!=null){map.setView([e.la,e.ln],16);card.classList.remove('open')}});
     E.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>openHist(b.dataset.h,ry().day));
     if(hist){$('hDay').onchange=e=>openHist(hist.id,e.target.value);$('hClose').onclick=closeHist;if($('hFit'))$('hFit').onclick=()=>{if(histLayer)map.fitBounds(histLayer.getBounds().pad(.2));card.classList.remove('open')}}}
