@@ -157,6 +157,7 @@ label.lb{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:-6px}
 <div id="toast" class="glass" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 {
 // ================= أدوات =================
@@ -181,57 +182,48 @@ function inHours(c,t){if(!c)return false;const r=ry(t);return(c.days||[]).includ
 const daysTxt=c=>{const d=(c.days||[]).slice().sort();if(d.length===7)return'كل الأيام';return d.map(i=>DAYS[i]).join('، ')};
 const isPhone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
-// ================= التشفير والاتصال =================
-// نتصل بأكثر من خدمة بنفس الوقت، وننشر على الكل، عشان لو شبكة الموظف أو المدير تحجب وحدة تشتغل الثانية
-// الأولى على المنفذ 443 (نفس منفذ مواقع الإنترنت العادية) لأنه نادراً ما ينحجب
-const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+// ================= الاتصال بالخادم =================
+// الموظف يرسل موقعه للخادم برابط فيه رمز سري، والمدير يقرأ بعد تسجيل الدخول بإيميله
+const SB=window.supabase&&window.supabase.createClient?window.supabase.createClient('https://gjxdervzhoyekezwequb.supabase.co','sb_publishable_2P4DrLKr9TDb1nYkIVV7YQ_7t79TrLL',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fadaa-auth'}}):null;
 const te=new TextEncoder(),td=new TextDecoder();
 const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
-let myId=LS.get('rafiq.uid','');if(!myId){myId=rnd(10);LS.set('rafiq.uid',myId)}
-const net={room:null,clis:[],started:false,status:'off',subs:['cfg','m/+'],onMsg:null,onStatus:null,mine:{},seen:{},codec:null};
-const base=()=>'rafiq/team2/'+net.room;
-// --- أدوات التشفير ---
-// كل موظف يشفّر موقعه بمفتاح مشترك بينه وبين المدير فقط (ECDH)، فما يقدر موظف يقرأ موقع غيره
-// إعدادات الشركة يوقّعها المدير (ECDSA)، فما يقدر أحد يزوّرها
-const S_=crypto.subtle;
-async function aesEnc(key,o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await S_.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
-async function aesDec(key,str){const b=ub64(str);return JSON.parse(td.decode(await S_.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}
-const impAes=raw=>S_.importKey('raw',typeof raw==='string'?ub64(raw):raw,'AES-GCM',false,['encrypt','decrypt']);
-const impDhPub=str=>S_.importKey('raw',ub64(str),{name:'ECDH',namedCurve:'P-256'},false,[]);
-const impSgPub=str=>S_.importKey('raw',ub64(str),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-const impDhPriv=jwk=>S_.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
-const impSgPriv=jwk=>S_.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
-const derive=(priv,pub)=>S_.deriveKey({name:'ECDH',public:pub},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-async function genDh(){const k=await S_.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);return{priv:await S_.exportKey('jwk',k.privateKey),pub:b64u(new Uint8Array(await S_.exportKey('raw',k.publicKey)))}}
-async function genSg(){const k=await S_.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);return{priv:await S_.exportKey('jwk',k.privateKey),pub:b64u(new Uint8Array(await S_.exportKey('raw',k.publicKey)))}}
-const sign=async(priv,str)=>b64u(new Uint8Array(await S_.sign({name:'ECDSA',hash:'SHA-256'},priv,te.encode(str))));
-const verify=(pub,str,sig)=>S_.verify({name:'ECDSA',hash:'SHA-256'},pub,ub64(sig),te.encode(str));
-const normPin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
-async function pwKey(pw,salt,it){const base=await S_.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return S_.deriveKey({name:'PBKDF2',salt:ub64(salt),iterations:it||250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-// إعدادات موقّعة ومشفّرة بمفتاح الإعدادات
-async function sealCfg(K,cfg){const c=await aesEnc(K.cfg,cfg);return JSON.stringify({c,s:await sign(K.sgPriv,c)})}
-async function openCfg(K,str){const o=JSON.parse(str);if(!o||typeof o.c!=='string'||typeof o.s!=='string')return undefined;if(!await verify(K.sgPub,o.c,o.s))return undefined;return aesDec(K.cfg,o.c)}
-const upClis=()=>net.clis.filter(c=>c.connected);
-async function pub(topic,obj){if(!net.codec){(net.q=net.q||[]).push([topic,obj]);return}
-  const t=base()+'/'+topic;let payload='';if(obj!==null){try{payload=await net.codec.encode(topic,obj)}catch(e){return}}net.mine[t]=payload;
-  for(const c of upClis()){try{c.publish(t,payload,{retain:true,qos:1})}catch(e){}}}
-async function openRoom(room,codec){net.room=room;net.codec=codec;const q=net.q||[];net.q=[];for(const[t,o]of q)await pub(t,o);connect();return true}
-function updStatus(){const s=upClis().length?'on':net.started?'wait':'off';if(s!==net.status){net.status=s;net.onStatus&&net.onStatus(s)}}
-async function connect(){if(net.started)return;net.started=true;updStatus();
-  try{if(!window.mqtt)await loadJS('https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js')}catch(e){net.started=false;updStatus();setTimeout(connect,15000);return}
-  const M=window.mqtt.connect?window.mqtt:window.mqtt.default;
-  for(const url of BROKERS){let cli;try{cli=M.connect(url,{clientId:'rt_'+myId+'_'+rnd(4),clean:true,keepalive:30,reconnectPeriod:6000,connectTimeout:10000})}catch(e){continue}
-    net.clis.push(cli);
-    cli.on('connect',()=>{for(const s of net.subs)cli.subscribe(base()+'/'+s,{qos:1});
-      for(const t in net.mine){try{cli.publish(t,net.mine[t],{retain:true,qos:1})}catch(e){}}updStatus()});
-    cli.on('message',async(topic,payload)=>{const str=payload.toString();if(net.seen[topic]===str)return;net.seen[topic]=str;
-      const rel=topic.slice(base().length+1);let data=null;if(str){try{data=await net.codec.decode(rel,str)}catch(e){return}if(data===undefined)return}net.onMsg&&net.onMsg(rel,data)});
-    for(const ev of['close','offline','reconnect','error'])cli.on(ev,updStatus)}}
-function closeAll(){for(const c of net.clis){try{c.end(true)}catch(e){}}net.clis=[];net.started=false;updStatus()}
-function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);for(const c of upClis())c.subscribe(base()+'/'+rel,{qos:1})}
-function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);for(const c of upClis())c.unsubscribe(base()+'/'+rel)}
+let myId=LS.get('rafiq.uid','');if(!/^[a-z0-9]{6,16}$/.test(myId)){myId=rnd(10);LS.set('rafiq.uid',myId)}
+let mySec=LS.get('rafiq.usec','');if(mySec.length<16){mySec=rnd(24);LS.set('rafiq.usec',mySec)}
+const net={mode:null,token:null,subs:[],status:'off',onMsg:null,onStatus:null,onError:null,mine:{},seen:{},since:null,fetched:{},timer:null};
+function setSt(s){if(s!==net.status){net.status=s;net.onStatus&&net.onStatus(s)}}
+async function rpc(n,a){const r=await SB.rpc(n,a);if(r.error)throw r.error;return r.data}
+function deliver(rel,d,force){if(net.mine[rel]!==undefined)return;const s=JSON.stringify(d);if(!force&&net.seen[rel]===s)return;net.seen[rel]=s;net.onMsg&&net.onMsg(rel,d)}
+async function pub(topic,obj){net.mine[topic]=obj;net.seen[topic]=JSON.stringify(obj);return flush()}
+let flushing=false;
+async function flush(){if(flushing||!net.mode||!SB)return;flushing=true;
+  try{let guard=0;while(Object.keys(net.mine).length&&guard++<20)for(const t of Object.keys(net.mine)){const o=net.mine[t];
+      if(net.mode==='emp'){const[k,id,day]=t.split('/');await rpc('trk_emp_put',{p_token:net.token,p_emp:id,p_secret:mySec,p_kind:k,p_day:day||'',p_data:o})}
+      else if(t==='cfg')await rpc('trk_set_cfg',{p_cfg:o});
+      if(net.mine[t]===o)delete net.mine[t]}
+    setSt('on')}
+  catch(e){const m=(e&&e.message)||'';if(/bad_token|bad_secret|too_many/.test(m)){net.mine={};net.onError&&net.onError(m)}setSt('wait')}
+  finally{flushing=false}}
+async function poll(){if(!net.mode||!SB)return;
+  try{if(net.mode==='emp'){const d=await rpc('trk_emp_cfg',{p_token:net.token});if(d==null)throw{message:'bad_token'};deliver('cfg',d)}
+    else{const cf=await SB.from('trk_cfg').select('cfg,contacts,token').eq('id',1).maybeSingle();if(cf.error)throw cf.error;
+      if(cf.data){net.row=cf.data;if(cf.data.cfg&&cf.data.cfg.co)deliver('cfg',cf.data.cfg);deliver('row',{contacts:cf.data.contacts,token:cf.data.token})}
+      const ls=net.subs.find(x=>/^log\/\+\//.test(x)),day=ls?ls.split('/')[2]:'';
+      let q=SB.from('trk_data').select('emp,kind,day,data,updated_at').or(day?'kind.eq.m,and(kind.eq.log,day.eq.'+day+')':'kind.eq.m');
+      if(net.since)q=q.gte('updated_at',net.since);
+      const r=await q.order('updated_at');if(r.error)throw r.error;
+      for(const x of r.data){deliver(x.kind==='m'?'m/'+x.emp:'log/'+x.emp+'/'+x.day,x.data);net.since=x.updated_at}
+      for(const sub of net.subs){const m=sub.match(/^log\/([a-z0-9]+)\/(\d{4}-\d{2}-\d{2})$/);if(m&&!net.fetched[sub]){net.fetched[sub]=1;
+        const r2=await SB.from('trk_data').select('data').eq('emp',m[1]).eq('kind','log').eq('day',m[2]).maybeSingle();deliver(sub,r2.data?r2.data.data:null,true)}}}
+    setSt('on');flush()}
+  catch(e){setSt('wait');if(e&&e.message==='bad_token')net.onError&&net.onError('bad_token')}}
+function startNet(mode,token){net.mode=mode;net.token=token||null;setSt('wait');poll();clearInterval(net.timer);
+  net.timer=setInterval(()=>{if(mode==='emp'&&Object.keys(net.mine).length)flush();if(mode!=='emp'||Date.now()-(net.lastPoll||0)>60000){net.lastPoll=Date.now();poll()}},mode==='emp'?15000:8000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){poll()}});window.addEventListener('online',()=>{poll()})}
+function closeAll(){net.mode=null;clearInterval(net.timer);setSt('off')}
+function subscribe(rel){if(!net.subs.includes(rel))net.subs.push(rel);poll()}
+function unsubscribe(rel){net.subs=net.subs.filter(s=>s!==rel);delete net.fetched[rel];delete net.seen[rel]}
 async function shareText(t){if(navigator.share){try{await navigator.share({title:'متابعة الفريق',text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)}
 async function copy(t){
   try{await navigator.clipboard.writeText(t);toast('تم نسخ الرابط، الصقه للموظف');return}catch(e){}
@@ -245,7 +237,7 @@ const pageUrl=()=>location.origin+location.pathname;
 // =====================================================================
 // ======================  الموظف  =====================================
 // =====================================================================
-function employee(room,keys,hint){
+function employee(token,hint){const room=token.slice(0,10);
   $('empView').hidden=false;
   let cfg=null,me=LSj('rafiq.teamMe',null),watch=null,pos=null,acc=null,lastSent=0,lastSentPos=null,logT=0,wakeL=null,keepAwake=LS.get('rafiq.teamWake','1')==='1',state='wait';
   if(me&&me.room!==room)me=null;
@@ -256,14 +248,12 @@ function employee(room,keys,hint){
   net.onStatus=()=>render();
   cfg=LSj('rafiq.teamCfg.'+room,null);
   if(!cfg&&hint){try{const d=JSON.parse(td.decode(ub64(hint)));if(d&&d.co)cfg={co:String(d.co).slice(0,40),s:d.s||'06:00',e:d.e||'18:00',days:Array.isArray(d.days)?d.days.filter(x=>x>=0&&x<7):[0,1,2,3,4,5,6]}}catch(e){}}
-  (async()=>{try{
-    const K={cfg:await impAes(keys.cfg),sgPub:await impSgPub(keys.sg)};const adminDh=await impDhPub(keys.dh);
-    let ek=LSj('rafiq.teamEK.'+room,null);if(!ek||!ek.priv){ek=await genDh();LS.set('rafiq.teamEK.'+room,JSON.stringify(ek))}
-    const shared=await derive(await impDhPriv(ek.priv),adminDh);
-    openRoom(room,{encode:async(t,o)=>JSON.stringify({v:2,k:ek.pub,c:await aesEnc(shared,o)}),decode:async(rel,str)=>rel==='cfg'?openCfg(K,str):undefined});
-  }catch(e){$('ec').innerHTML=`<div class="hero"><h1>الرابط ناقص أو تالف</h1><p>اطلب من الإدارة ترسل لك الرابط من جديد، وانسخه كامل.</p></div>`}})();
+  let dead=false;
+  net.onError=m=>{dead=true;closeAll();stopWatch();state='wait';wake();$('ec').innerHTML=m==='bad_secret'?`<div class="hero"><h1>هذا الجهاز ما يطابق تسجيلك</h1><p>اطلب من الإدارة يحذفونك من القائمة، وافتح الرابط من جديد.</p></div>`:m==='too_many'?`<div class="hero"><h1>اكتمل عدد الموظفين</h1><p>تواصل مع الإدارة.</p></div>`:`<div class="hero"><h1>هذا الرابط ملغي أو ناقص</h1><p>اطلب من الإدارة ترسل لك الرابط الجديد، وانسخه كامل.</p></div>`};
+  if(!SB){$('ec').innerHTML=`<div class="hero"><h1>تعذّر الاتصال</h1><p>تأكد من الإنترنت وحدّث الصفحة.</p></div>`;return}
+  startNet('emp',token);
 
-  function render(){const E=$('ec');
+  function render(){const E=$('ec');if(dead)return;
     if(!me||!me.ok){
       E.innerHTML=cfg?`<div class="hero"><h1>${esc(cfg.co)} تطلب مشاركة موقعك وقت الدوام</h1><p>اقرأ التفاصيل، وإذا وافقت اكتب اسمك واضغط «أوافق».</p></div>
         <ul class="facts">
@@ -314,7 +304,7 @@ function employee(room,keys,hint){
   function pushLog(){if(!log.p.length)return;let p=log.p;if(p.length>450){const step=p.length/450;p=Array.from({length:450},(_,i)=>log.p[Math.floor(i*step)]).concat([log.p[log.p.length-1]])}
     pub('log/'+myId+'/'+log.day,{n:me.name,p,first:log.first,last:log.last})}
   async function wake(){try{if(keepAwake&&state==='on'&&'wakeLock' in navigator&&document.visibilityState==='visible'){if(!wakeL)wakeL=await navigator.wakeLock.request('screen')}else if(wakeL){await wakeL.release();wakeL=null}}catch(e){}}
-  function tick(force){if(!me||!me.ok||!cfg)return;const want=inHours(cfg)?'on':'out';
+  function tick(force){if(dead||!me||!me.ok||!cfg)return;const want=inHours(cfg)?'on':'out';
     if(want!==state){const was=state;state=want;
       if(state==='on'){startWatch();if(was!=='wait')toast('بدأ وقت الدوام، موقعك يُرسل')}
       else{if(was==='on'){pushLog();pub('m/'+myId,{n:me.name,t:Date.now(),st:'out',first:log.first,last:log.last,day:log.day})}else pub('m/'+myId,{n:me.name,t:Date.now(),st:'out',first:log.first||0,last:log.last||0,day:ry().day});stopWatch()}
@@ -332,13 +322,13 @@ function employee(room,keys,hint){
 // =====================================================================
 // ======================  المدير  =====================================
 // =====================================================================
-function admin(room,KS){
+function admin(row){const room='srv';let token=row.token;
   $('adminView').hidden=false;document.body.style.overflow='hidden';
-  let cfg=LSj('rafiq.teamCfg.'+room,null);const emps=new Map();let view='list',hist=null,histLayer=null,adding=false,pendingR=false;
+  let cfg=row.cfg&&row.cfg.co?row.cfg:LSj('rafiq.teamCfg.'+room,null);const emps=new Map();let view='list',hist=null,histLayer=null,adding=false,pendingR=false;
   let sitePick=false,newSite=null,tmpCircle=null,todayLogs={},liveEv=[],logDay=ry().day;
   const siteLayer=L.layerGroup();
-  let contacts=LSj('rafiq.teamContacts.'+room,[]);if(!Array.isArray(contacts))contacts=[];
-  const saveC=()=>LS.set('rafiq.teamContacts.'+room,JSON.stringify(contacts));
+  let contacts=Array.isArray(row.contacts)?row.contacts:[];let cT=null;
+  const saveC=()=>{clearTimeout(cT);cT=setTimeout(()=>rpc('trk_set_contacts',{p_c:contacts}).catch(()=>toast('ما انحفظت القائمة، تأكد من الإنترنت')),600)};
   const typing=()=>{const a=document.activeElement;return a&&a.tagName==='INPUT'&&$('cv').contains(a)&&a.id!=='aLink'};
   $('cv').addEventListener('focusout',()=>setTimeout(()=>{if(pendingR&&!typing()){pendingR=false;render()}},150));
   const normName=s=>String(s||'').replace(/\s+/g,' ').trim();
@@ -376,11 +366,12 @@ function admin(room,KS){
   const map=L.map('map',{zoomControl:false}).setView([24.7136,46.6753],11);map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
   const cfgHint=()=>cfg?'.'+b64u(te.encode(JSON.stringify({co:cfg.co,s:cfg.s,e:cfg.e,days:cfg.days}))):'';
-  const empUrl=()=>pageUrl()+'#j2='+room+'.'+KS.cfgStr+'.'+KS.dhPub+'.'+KS.sgPub+cfgHint(), admUrl=()=>{const r=LSj('rafiq.team2Admin',{});return pageUrl()+'#a2='+room+'.'+r.salt+'.'+r.blob+'.'+(r.it||250000)+(r.pin?'.p':'')};
+  const empUrl=()=>pageUrl()+'#e='+token+cfgHint();
   const inviteMsg=()=>`${cfg?cfg.co:'الإدارة'} تطلب منك مشاركة موقعك وقت الدوام فقط (${cfg?fmtHM(cfg.s)+' – '+fmtHM(cfg.e):''}).\nافتح الرابط واقرأ التفاصيل واضغط «أوافق»:\n${empUrl()}`;
   net.subs=['cfg','m/+','log/+/'+logDay];
   net.onStatus=()=>render();
   net.onMsg=(rel,d)=>{
+    if(rel==='row'){if(d.token&&d.token!==token){token=d.token}if(Array.isArray(d.contacts)&&!$('cName')&&JSON.stringify(d.contacts)!==JSON.stringify(contacts)){contacts=d.contacts}render();return}
     if(rel==='cfg'){if(d){cfg=d;LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));drawSites();for(const e of emps.values())e.site=siteOf(e);render()}return}
     if(rel.startsWith('m/')){const id=rel.slice(2);if(!d){const e=emps.get(id);if(e&&e.mk)map.removeLayer(e.mk);emps.delete(id);render();return}upsert(id,d);return}
     if(rel.startsWith('log/')){const[,id,day]=rel.split('/');
@@ -481,12 +472,9 @@ ${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل<
           <div class="grid2"><button class="btn ghost" id="nsCancel">إلغاء</button><button class="btn grn" id="nsSave">${ico('check')}حفظ الموقع</button></div>`:''}
         ${(cfg.sites||[]).map((st,i)=>`<div class="srow"><span><b>${esc(st.n)}</b> <span class="fine">· ${esc(fmtR(st.r))}</span></span><span style="display:flex;gap:4px"><button class="xs" data-sv="${i}" aria-label="وريني ${esc(st.n)}">${ico('loc')}</button><button class="xs" data-sd="${i}" aria-label="حذف ${esc(st.n)}">${ico('x')}</button></span></div>`).join('')}
         ${(cfg.sites||[]).length||newSite?'':'<p class="fine">حدد مواقع مشاريعك على الخريطة، وتطلع لك تنبيهات لما يوصل موظف لموقع أو يغادره.</p>'}</div>
-`}      <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>رابط لوحة المدير</b><p class="fine">لفتح هذي اللوحة من جهاز ثاني، ويطلب كلمة المرور. لا ترسله للموظفين.</p><button class="btn" id="sAdm">${ico('copy')}نسخ رابط المدير</button></div>
-      <button class="btn" id="sEmp">${ico('copy')}نسخ رابط الموظفين</button>
-      <div class="ct"><b>${LSj('rafiq.team2Admin',{}).pin?'تغيير رمز اللوحة':'تحويل كلمة المرور إلى رمز من 4 أرقام'}</b>
-        ${pinInput('np1','الرمز الجديد','new-password')}${pinInput('np2','أعده','new-password')}
-        <button class="btn grn" id="npSave">${ico('check')}حفظ الرمز</button>
-        <p class="fine">بعد التغيير انسخ رابط المدير من جديد، لأن القديم يفتح بالرمز القديم.</p></div></div>`;
+`}      <button class="btn" id="sEmp">${ico('copy')}نسخ رابط الموظفين</button>
+      <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>إلغاء رابط الموظفين</b><p class="fine">إذا وصل الرابط لأحد ما تبيه، ألغه وطلّع رابط جديد. الموظفين الحاليين لازم ترسل لهم الرابط الجديد.</p><button class="btn" id="sTok">إلغاء الرابط وإنشاء رابط جديد</button></div>
+      <p class="fine">تفتح هذي اللوحة من أي جهاز بنفس الرابط، بعد تسجيل الدخول بإيميلك.</p></div>`;
     $('sClose').onclick=()=>{view='list';render()};
     if($('sAddSite'))$('sAddSite').onclick=()=>{sitePick=true;card.classList.remove('open');toast('اضغط على مكان الموقع في الخريطة',6000)};
     if($('nsCancel'))$('nsCancel').onclick=()=>{newSite=null;if(tmpCircle){map.removeLayer(tmpCircle);tmpCircle=null}render()};
@@ -503,11 +491,9 @@ ${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل<
     E.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sd;if(!b.dataset.sure){b.dataset.sure=1;b.style.color='#e2483d';toast('اضغط × مرة ثانية لحذف «'+cfg.sites[i].n+'»');return}
       const sites=cfg.sites.slice();sites.splice(i,1);cfg={...cfg,sites,t:Date.now()};LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));pub('cfg',cfg);drawSites();for(const e of emps.values())e.site=siteOf(e);render()});
     $('sSave').onclick=()=>{const c=readForm();if(!c)return;c.sites=cfg.sites||[];cfg=c;LS.set('rafiq.teamCfg.'+room,JSON.stringify(cfg));pub('cfg',cfg);toast('حفظت الإعدادات ووصلت للموظفين');view='list';render()};
-    $('sAdm').onclick=()=>copy(admUrl());$('sEmp').onclick=()=>copy(empUrl());
-    $('npSave').onclick=async()=>{const a=normPin($('np1').value),b=normPin($('np2').value);
-      if(!/^\d{4}$/.test(a)){$('np1').focus();return toast('الرمز لازم 4 أرقام')}if(a!==b){$('np2').focus();return toast('الرمزين مو متطابقين')}
-      const B=JSON.parse(SS.get('rafiq.team2B.'+room)||'null');if(!B)return toast('افتح اللوحة من جديد وحاول');
-      $('npSave').disabled=true;LS.set('rafiq.team2Admin',JSON.stringify({room,...await sealBundle(B,a)}));toast('تم تغيير الرمز. انسخ رابط المدير الجديد',5000);render()}}
+    $('sEmp').onclick=()=>copy(empUrl());
+    $('sTok').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ الرابط القديم بيوقف. اضغط مرة ثانية';return}
+      b.disabled=true;try{token=await rpc('trk_new_token');contacts=contacts.map(c=>({...c,sent:0}));saveC();toast('تم. أرسل الرابط الجديد للموظفين',5000);view='list';render()}catch(x){b.disabled=false;toast('تعذّر، تأكد من الإنترنت')}}}
   $('fFit').onclick=()=>{const pts=[...emps.values()].filter(e=>e.mk).map(e=>[e.la,e.ln]);if(!pts.length)return toast('ما فيه أحد في الدوام الحين');if(pts.length===1)map.setView(pts[0],15);else map.fitBounds(L.latLngBounds(pts).pad(.25))};
   map.on('click',e=>{if(!sitePick)return;sitePick=false;newSite={la:e.latlng.lat,ln:e.latlng.lng};
     if(tmpCircle)map.removeLayer(tmpCircle);tmpCircle=L.circle([newSite.la,newSite.ln],{radius:200,color:'#e8622a',weight:2,fillOpacity:.12}).addTo(map);
@@ -515,16 +501,7 @@ ${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل<
   siteLayer.addTo(map);drawSites();
   setInterval(()=>{const d=ry().day;if(d!==logDay){unsubscribe('log/+/'+logDay);logDay=d;todayLogs={};liveEv=[];subscribe('log/+/'+logDay)}
     for(const e of emps.values())if(e.mk)e.mk.setIcon(icon(e));render()},30000);
-  const pins=LSj('rafiq.teamPins.'+room,{}),dkCache={};
-  const K={cfg:KS.cfg,sgPub:KS.sgPubKey,sgPriv:KS.sgPriv};
-  openRoom(room,{
-    encode:async(t,o)=>t==='cfg'?sealCfg(K,o):undefined,
-    decode:async(rel,str)=>{if(rel==='cfg')return openCfg(K,str);
-      const id=rel.split('/')[1];const env=JSON.parse(str);if(!env||env.v!==2||typeof env.k!=='string'||typeof env.c!=='string')return undefined;
-      if(pins[id]&&pins[id]!==env.k)return undefined;   // مفتاح مختلف لنفس الموظف = محاولة انتحال
-      if(!pins[id]){pins[id]=env.k;LS.set('rafiq.teamPins.'+room,JSON.stringify(pins))}
-      if(!dkCache[env.k])dkCache[env.k]=await derive(KS.dhPriv,await impDhPub(env.k));
-      return aesDec(dkCache[env.k],env.c)}});
+  startNet('admin');
   render();
   window.__adm={emps,render,get cfg(){return cfg},openHist};
 }
@@ -538,64 +515,39 @@ function readForm(){const co=$('fCo').value.trim(),s=$('fS').value,e=$('fE').val
   if(!co){$('fCo').focus();toast('اكتب اسم الشركة');return null}if(!s||!e||toMin(e)<=toMin(s)){toast('تأكد من وقت البداية والنهاية');return null}if(!days.length){toast('اختر يوم واحد على الأقل');return null}
   return{co:co.slice(0,40),s,e,days,t:Date.now()}}
 
-// ===== مفاتيح المدير: تتولد مرة وحدة وتنحفظ مشفّرة بكلمة المرور =====
-async function unlockBundle(rec,pw){const k=await pwKey(pw,rec.salt,rec.it);return aesDec(k,rec.blob)}
-const PIN_IT=600000;
-async function sealBundle(B,pin){const salt=b64u(crypto.getRandomValues(new Uint8Array(16)));return{salt,it:PIN_IT,pin:true,blob:await aesEnc(await pwKey(pin,salt,PIN_IT),B)}}
-const pinInput=(id,ph,ac)=>`<input class="in lg" type="password" id="${id}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${ac}" placeholder="${ph}" style="text-align:center;letter-spacing:12px;font-family:'Readex Pro',sans-serif">`;
-async function keysFrom(B){return{cfg:await impAes(B.cfg),cfgStr:B.cfg,dhPriv:await impDhPriv(B.dhPriv),dhPub:B.dhPub,sgPriv:await impSgPriv(B.sgPriv),sgPub:B.sgPub,sgPubKey:await impSgPub(B.sgPub)}}
 const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
-function goNext(){const n=SS.get('rafiq.next');if(n&&/^acc\.html(#[A-Za-z0-9_-]*)?$/.test(n)){try{sessionStorage.removeItem('rafiq.next')}catch(e){}location.href=n;return true}return false}
+function msgCard(t,p,btn){$('empView').hidden=false;$('ec').innerHTML=`<div class="hero"><h1>${t}</h1><p>${p}</p></div>${btn||''}`}
 
-function setup(old){$('empView').hidden=false;$('adminView').hidden=true;
-  const oc=old?LSj('rafiq.teamCfg.'+old.room,null):null;
-  $('ec').innerHTML=`<div class="hero"><h1>${old?'تحديث أمان لوحة المتابعة':'متابعة الفريق'}</h1><p>${old?'صار كل موظف يشفّر موقعه بمفتاح ما يفتحه إلا أنت، وصار للوحة كلمة مرور. اختر كلمة المرور، وبعدها أرسل الروابط الجديدة للموظفين.':'جهّز إعدادات الدوام وكلمة مرور اللوحة، وبعدها ترسل رابط الموافقة لكل موظف.'}</p></div>
+// أول مرة: إعدادات الدوام (نأخذ القديمة من هذا الجهاز إن وجدت)
+function setup(){$('empView').hidden=false;$('adminView').hidden=true;
+  const oldA=LSj('rafiq.team2Admin',null),oc=oldA?LSj('rafiq.teamCfg.'+oldA.room,null):null,oct=oldA?LSj('rafiq.teamContacts.'+oldA.room,[]):[];
+  $('ec').innerHTML=`<div class="hero"><h1>متابعة الفريق</h1><p>${oc?'نقلنا إعداداتك السابقة من هذا الجهاز. راجعها واضغط «حفظ»، وبعدها أرسل الرابط الجديد للموظفين.':'جهّز إعدادات الدوام، وبعدها ترسل رابط الموافقة لكل موظف.'}</p></div>
   ${settingsForm(oc)}
-  <label class="lb" for="pw1">رمز اللوحة (4 أرقام)</label>${pinInput('pw1','••••','new-password')}
-  ${pinInput('pw2','أعده','new-password')}
-  <p class="fine">احفظ الرمز عندك. لو نسيته ما فيه طريقة ترجعه، وتحتاج تسوي لوحة جديدة.</p>
-  <button class="btn pri big" id="cGo">${ico('check')}${old?'تحديث اللوحة':'إنشاء لوحة المتابعة'}</button>`;
-  $('cGo').onclick=async()=>{const c=readForm();if(!c)return;const p1=normPin($('pw1').value),p2=normPin($('pw2').value);
-    if(!/^\d{4}$/.test(normPin(p1))){$('pw1').focus();return toast('الرمز لازم 4 أرقام')}if(normPin(p1)!==normPin(p2)){$('pw2').focus();return toast('الرمزين مو متطابقين')}
-    const btn=$('cGo');btn.disabled=true;btn.textContent='لحظات…';
-    try{
-      if(oc&&oc.sites)c.sites=oc.sites;
-      const room=rnd(10),dh=await genDh(),sg=await genSg(),B={cfg:b64u(crypto.getRandomValues(new Uint8Array(16))),dhPriv:dh.priv,dhPub:dh.pub,sgPriv:sg.priv,sgPub:sg.pub};
-      LS.set('rafiq.team2Admin',JSON.stringify({room,...await sealBundle(B,p1)}));LS.set('rafiq.teamCfg.'+room,JSON.stringify(c));SS.set('rafiq.team2B.'+room,JSON.stringify(B));
-      if(old){const ct=LS.get('rafiq.teamContacts.'+old.room,null);if(ct)LS.set('rafiq.teamContacts.'+room,JSON.stringify(JSON.parse(ct).map(x=>({...x,sent:0}))));LS.del('rafiq.teamAdmin')}
-      try{history.replaceState(null,'',location.pathname)}catch(e){}
-      $('empView').hidden=true;const KS=await keysFrom(B);admin(room,KS);pub('cfg',c);if(SS.get('rafiq.next'))setTimeout(goNext,1500);
-      setTimeout(()=>toast(old?'تم التحديث! أرسل الروابط الجديدة لكل الموظفين':'جاهزة! أرسل رابط الموافقة لكل موظف',6000),400)
-    }catch(e){btn.disabled=false;btn.textContent='حاول مرة ثانية';toast('صار خطأ، حاول مرة ثانية')}}}
+  <button class="btn pri big" id="cGo">${ico('check')}حفظ وفتح اللوحة</button>`;
+  $('cGo').onclick=async()=>{const c=readForm();if(!c)return;if(oc&&oc.sites)c.sites=oc.sites;const btn=$('cGo');btn.disabled=true;btn.textContent='لحظات…';
+    try{await rpc('trk_set_cfg',{p_cfg:c});if(Array.isArray(oct)&&oct.length)await rpc('trk_set_contacts',{p_c:oct.map(x=>({n:x.n,ph:x.ph,sent:0}))});
+      const r=await SB.from('trk_cfg').select('cfg,contacts,token').eq('id',1).single();if(r.error)throw r.error;
+      $('empView').hidden=true;admin(r.data);setTimeout(()=>toast('جاهزة! أرسل رابط الموافقة لكل موظف',6000),400)}
+    catch(e){btn.disabled=false;btn.textContent='حاول مرة ثانية';toast('صار خطأ، تأكد من الإنترنت')}}}
 
-function unlock(rec){$('empView').hidden=false;
-  $('ec').innerHTML=`<div class="hero"><h1>لوحة متابعة الفريق</h1><p>${rec.pin?'اكتب الرمز (4 أرقام) لفتح اللوحة.':'اكتب كلمة المرور لفتح اللوحة.'}</p></div>
-    <form id="ulF" class="v">${rec.pin?pinInput('ulPw','••••','current-password'):'<input class="in lg" type="password" id="ulPw" autocomplete="current-password" placeholder="كلمة المرور">'}<button class="btn pri big">${ico('check')}فتح اللوحة</button></form>
-    <button class="btn ghost" id="ulForgot">${rec.pin?'نسيت الرمز؟':'نسيت كلمة المرور؟'}</button>`;
-  setTimeout(()=>$('ulPw').focus(),100);
-  if(rec.pin)$('ulPw').oninput=e=>{if(normPin(e.target.value).length===4)$('ulF').requestSubmit()};
-  $('ulF').onsubmit=async e=>{e.preventDefault();const pw=normPin($('ulPw').value);if(!pw)return;const b=$('ulF').querySelector('button');b.disabled=true;
-    try{const B=await unlockBundle(rec,pw);SS.set('rafiq.team2B.'+rec.room,JSON.stringify(B));if(goNext())return;$('empView').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(x){}admin(rec.room,await keysFrom(B))}
-    catch(x){b.disabled=false;$('ulPw').value='';$('ulPw').focus();toast(rec.pin?'الرمز غير صحيح':'كلمة المرور غير صحيحة')}};
-  $('ulForgot').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ما فيه طريقة ترجعها. اضغط مرة ثانية لإنشاء لوحة جديدة (تحتاج ترسل روابط جديدة للموظفين)';return}
-    LS.del('rafiq.team2Admin');setup()}}
-
-function oldLink(){$('empView').hidden=false;$('ec').innerHTML=`<div class="hero"><h1>هذا الرابط قديم</h1><p>حدّثت الإدارة نظام المتابعة. اطلب منهم يرسلون لك الرابط الجديد، وافتحه بدل هذا.</p></div>`}
+function oldLink(){msgCard('هذا الرابط قديم','حدّثت الإدارة نظام المتابعة. اطلب منهم يرسلون لك الرابط الجديد، وافتحه بدل هذا.')}
 
 // ================= البداية =================
 (async()=>{
   const h=String(location.hash);
-  const mJ=h.match(/j2=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{20,24})\.([A-Za-z0-9_-]{80,100})\.([A-Za-z0-9_-]{80,100})(?:\.([A-Za-z0-9_-]+))?/);
-  const mA=h.match(/a2=([a-z0-9]{8,16})\.([A-Za-z0-9_-]{20,24})\.([A-Za-z0-9_-]{100,})(?:\.(\d{5,7}))?(\.p)?/);
-  if(mJ)return employee(mJ[1],{cfg:mJ[2],dh:mJ[3],sg:mJ[4]},mJ[5]);
-  if(/join=/.test(h))return oldLink();
-  if(mA)LS.set('rafiq.team2Admin',JSON.stringify({room:mA[1],salt:mA[2],blob:mA[3],it:mA[4]?+mA[4]:250000,pin:!!mA[5]}));
-  const rec=LSj('rafiq.team2Admin',null);
-  if(rec){const cached=SS.get('rafiq.team2B.'+rec.room);
-    if(cached){if(goNext())return;try{try{history.replaceState(null,'',location.pathname)}catch(x){}return admin(rec.room,await keysFrom(JSON.parse(cached)))}catch(e){}}
-    return unlock(rec)}
-  const old=LSj('rafiq.teamAdmin',null);
-  setup(old&&old.room?old:null)})();
+  const mE=h.match(/[#&]e=([a-f0-9]{32})(?:\.([A-Za-z0-9_-]+))?/);
+  if(mE)return employee(mE[1],mE[2]);
+  if(/j2=|join=/.test(h))return oldLink();
+  if(!SB)return msgCard('تعذّر الاتصال','تأكد من الإنترنت وحدّث الصفحة.');
+  const s=await SB.auth.getSession();
+  if(!s.data||!s.data.session){SS.set('fx.next','team.html');location.replace('acc.html');return}
+  try{try{history.replaceState(null,'',location.pathname)}catch(x){}
+    const role=await rpc('acc_claim');if(!role)return msgCard('حسابك غير مصرّح له','اطلب من المدير يضيف إيميلك من زر «المستخدمون» في المحاسبة.');
+    const r=await SB.from('trk_cfg').select('cfg,contacts,token').eq('id',1).maybeSingle();if(r.error)throw r.error;
+    if(!r.data)return msgCard('قاعدة البيانات غير مجهّزة','شغّل ملف إعداد المتابعة في Supabase أولاً.');
+    if(!r.data.cfg||!r.data.cfg.co)return setup();
+    admin(r.data)}
+  catch(e){msgCard('ما اكتملت العملية','تأكد من الإنترنت. ('+esc((e&&e.message)||'')+')',`<button class="btn pri" onclick="location.reload()">حاول مرة ثانية</button>`)}})();
 }
 </script>
 </body>
