@@ -421,7 +421,7 @@ function admin(room,KS){
     const today=ry().day,onNow=list.filter(e=>e.st==='on'&&Date.now()-e.t<10*60e3).length,came=list.filter(e=>e.day===today&&e.first).length;
     E.innerHTML=`<div class="v">
       <div class="thead"><div style="min-width:0"><div class="ttl2">${esc(cfg.co)}</div><div class="fine"><span class="dot ${net.status}"></span> ${inHours(cfg)?'وقت الدوام الحين':'خارج وقت الدوام'} · ${esc(fmtHM(cfg.s))} – ${esc(fmtHM(cfg.e))}</div></div>
-        <button class="ib" id="aSet" aria-label="الإعدادات">${ico('cog')}</button></div>
+        <div style="display:flex;gap:8px;flex:none"><a class="btn" href="acc.html" style="min-height:46px;padding:6px 12px;text-decoration:none">المحاسبة</a><button class="ib" id="aSet" aria-label="الإعدادات">${ico('cog')}</button></div></div>
       <div class="kpis"><div><b>${onNow}</b><span>في الدوام الحين</span></div><div><b>${came}</b><span>حضروا اليوم</span></div><div><b>${list.length}</b><span>كل الموظفين</span></div></div>
       ${hist?renderHist():''}
       ${eventsHTML()}
@@ -545,6 +545,7 @@ async function sealBundle(B,pin){const salt=b64u(crypto.getRandomValues(new Uint
 const pinInput=(id,ph,ac)=>`<input class="in lg" type="password" id="${id}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${ac}" placeholder="${ph}" style="text-align:center;letter-spacing:12px;font-family:'Readex Pro',sans-serif">`;
 async function keysFrom(B){return{cfg:await impAes(B.cfg),cfgStr:B.cfg,dhPriv:await impDhPriv(B.dhPriv),dhPub:B.dhPub,sgPriv:await impSgPriv(B.sgPriv),sgPub:B.sgPub,sgPubKey:await impSgPub(B.sgPub)}}
 const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+function goNext(){const n=SS.get('rafiq.next');if(n&&/^acc\.html(#[A-Za-z0-9_-]*)?$/.test(n)){try{sessionStorage.removeItem('rafiq.next')}catch(e){}location.href=n;return true}return false}
 
 function setup(old){$('empView').hidden=false;$('adminView').hidden=true;
   const oc=old?LSj('rafiq.teamCfg.'+old.room,null):null;
@@ -563,7 +564,7 @@ function setup(old){$('empView').hidden=false;$('adminView').hidden=true;
       LS.set('rafiq.team2Admin',JSON.stringify({room,...await sealBundle(B,p1)}));LS.set('rafiq.teamCfg.'+room,JSON.stringify(c));SS.set('rafiq.team2B.'+room,JSON.stringify(B));
       if(old){const ct=LS.get('rafiq.teamContacts.'+old.room,null);if(ct)LS.set('rafiq.teamContacts.'+room,JSON.stringify(JSON.parse(ct).map(x=>({...x,sent:0}))));LS.del('rafiq.teamAdmin')}
       try{history.replaceState(null,'',location.pathname)}catch(e){}
-      $('empView').hidden=true;const KS=await keysFrom(B);admin(room,KS);pub('cfg',c);
+      $('empView').hidden=true;const KS=await keysFrom(B);admin(room,KS);pub('cfg',c);if(SS.get('rafiq.next'))setTimeout(goNext,1500);
       setTimeout(()=>toast(old?'تم التحديث! أرسل الروابط الجديدة لكل الموظفين':'جاهزة! أرسل رابط الموافقة لكل موظف',6000),400)
     }catch(e){btn.disabled=false;btn.textContent='حاول مرة ثانية';toast('صار خطأ، حاول مرة ثانية')}}}
 
@@ -574,7 +575,7 @@ function unlock(rec){$('empView').hidden=false;
   setTimeout(()=>$('ulPw').focus(),100);
   if(rec.pin)$('ulPw').oninput=e=>{if(normPin(e.target.value).length===4)$('ulF').requestSubmit()};
   $('ulF').onsubmit=async e=>{e.preventDefault();const pw=normPin($('ulPw').value);if(!pw)return;const b=$('ulF').querySelector('button');b.disabled=true;
-    try{const B=await unlockBundle(rec,pw);SS.set('rafiq.team2B.'+rec.room,JSON.stringify(B));$('empView').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(x){}admin(rec.room,await keysFrom(B))}
+    try{const B=await unlockBundle(rec,pw);SS.set('rafiq.team2B.'+rec.room,JSON.stringify(B));if(goNext())return;$('empView').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(x){}admin(rec.room,await keysFrom(B))}
     catch(x){b.disabled=false;$('ulPw').value='';$('ulPw').focus();toast(rec.pin?'الرمز غير صحيح':'كلمة المرور غير صحيحة')}};
   $('ulForgot').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ما فيه طريقة ترجعها. اضغط مرة ثانية لإنشاء لوحة جديدة (تحتاج ترسل روابط جديدة للموظفين)';return}
     LS.del('rafiq.team2Admin');setup()}}
@@ -591,7 +592,7 @@ function oldLink(){$('empView').hidden=false;$('ec').innerHTML=`<div class="hero
   if(mA)LS.set('rafiq.team2Admin',JSON.stringify({room:mA[1],salt:mA[2],blob:mA[3],it:mA[4]?+mA[4]:250000,pin:!!mA[5]}));
   const rec=LSj('rafiq.team2Admin',null);
   if(rec){const cached=SS.get('rafiq.team2B.'+rec.room);
-    if(cached){try{try{history.replaceState(null,'',location.pathname)}catch(x){}return admin(rec.room,await keysFrom(JSON.parse(cached)))}catch(e){}}
+    if(cached){if(goNext())return;try{try{history.replaceState(null,'',location.pathname)}catch(x){}return admin(rec.room,await keysFrom(JSON.parse(cached)))}catch(e){}}
     return unlock(rec)}
   const old=LSj('rafiq.teamAdmin',null);
   setup(old&&old.room?old:null)})();
