@@ -4,26 +4,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" data-app="">
 <title data-app="">برنامج الشركة – المحاسبة</title>
 <meta name="robots" content="noindex">
-<script data-app="">/* طبقة تشغيل المحاسبة خارج Claude: تخزين على الجهاز، تنزيل الملفات، رفع الملفات، وقفل برمز اللوحة */
+<script data-app="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script data-app="">/* طبقة تشغيل المحاسبة: دخول بحساب، حفظ على خادم Supabase مع نسخة محلية، ومرفقات في مخزن خاص */
 (function(){
-  var LSKEY='fadaa4-acc-v1';
-  // ---- القفل: نفس رمز لوحة المتابعة ----
-  function unlocked(){try{for(var i=0;i<sessionStorage.length;i++){if(String(sessionStorage.key(i)).indexOf('rafiq.team2B.')===0)return true}}catch(e){}return false}
-  var hasAdmin=false;try{hasAdmin=!!localStorage.getItem('rafiq.team2Admin')}catch(e){}
-  if(!hasAdmin||!unlocked()){
-    try{sessionStorage.setItem('rafiq.next','acc.html'+(location.hash||''))}catch(e){}
-    document.documentElement.style.visibility='hidden';
-    location.replace('team.html');
-    window.claude={use:function(){return new Promise(function(){})}};
-    return;
-  }
-  // بيانات تنتظر التثبيت بعد إعادة التحميل (قبل ما يشتغل البرنامج، عشان ما تنكتب فوقها بيانات فاضية)
-  try{var pend=sessionStorage.getItem('fx.state');if(pend){localStorage.setItem(LSKEY,pend);sessionStorage.removeItem('fx.state')}}catch(e){}
-  var hadLocal=false,emptyLocal=true;try{var raw=localStorage.getItem(LSKEY);hadLocal=!!raw;if(raw){var L=JSON.parse(raw)||{};
-    emptyLocal=!['invoices','transfers','expenses','docs','employees','contracts'].some(function(k){return L[k]&&L[k].length})}}catch(e){}
-  var startedEmpty=false;try{startedEmpty=localStorage.getItem('fadaa-start-empty')==='1'}catch(e){}
+  var SB_URL='https://gjxdervzhoyekezwequb.supabase.co',SB_KEY='sb_publishable_2P4DrLKr9TDb1nYkIVV7YQ_7t79TrLL';
+  var LSKEY='fadaa4-acc-v1',REVK='fadaa-rev',HASHK='fadaa-synchash',DIRTYK='fadaa-dirty',BQK='fadaa-blobq';
+  var FONT='Tajawal,"IBM Plex Sans Arabic",system-ui,sans-serif';
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 
-  // ---- قاعدة بيانات الجهاز (IndexedDB) ----
+  // روابط التأكيد/الاسترجاع تجي في # — نشيلها قبل ما يقراها البرنامج
+  var authHash=null;
+  if(/access_token=|error_description=/.test(location.hash||'')){authHash=location.hash.slice(1);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+
+  // بيانات تنتظر التثبيت بعد إعادة التحميل (قبل ما يشتغل البرنامج)
+  try{var pend=sessionStorage.getItem('fx.state');if(pend){localStorage.setItem(LSKEY,pend);sessionStorage.removeItem('fx.state')}}catch(e){}
+
+  // غطاء يخفي البرنامج لين يكتمل الدخول والمزامنة
+  var cover=document.createElement('div');cover.id='fxCover';
+  cover.style.cssText='position:fixed;inset:0;z-index:100000;background:#f4f7f6;display:grid;place-items:center;padding:20px;font-family:'+FONT+';direction:rtl;color:#1b2a33';
+  cover.innerHTML='<div style="font-size:17px;color:#4a5a64">جاري التحميل…</div>';
+  document.documentElement.appendChild(cover);
+  function card(html){cover.innerHTML='<div style="background:#fff;border-radius:22px;padding:22px;max-width:420px;width:100%;display:grid;gap:12px;box-shadow:0 20px 60px #0002">'+html+'</div>';return cover.firstChild}
+  function reveal(){cover.remove();if(typeof onReady==='function')onReady()}
+  var BTN='min-height:52px;border-radius:14px;border:0;background:#15804f;color:#fff;font:700 17px '+FONT+';cursor:pointer';
+  var BTN2='min-height:46px;border-radius:14px;border:1px solid #dfe5e9;background:#fff;color:#1b2a33;font:700 15px '+FONT+';cursor:pointer';
+  var INP='min-height:50px;border-radius:12px;border:1px solid #cfd8dd;padding:0 14px;font:16px '+FONT+';direction:ltr;text-align:left';
+
+  // ---- قاعدة بيانات الجهاز (نسخة محلية سريعة) ----
   var DBP=null;
   function db(){return DBP||(DBP=new Promise(function(ok,no){var r=indexedDB.open('fadaa-acc',1);
     r.onupgradeneeded=function(){r.result.createObjectStore('kv');r.result.createObjectStore('blobs')};
@@ -33,53 +40,190 @@
   function put(st,k,v){return tx(st,'readwrite',function(s){return s.put(v,k)})}
   function get(st,k){return tx(st,'readonly',function(s){return s.get(k)})}
   function del(st,k){return tx(st,'readwrite',function(s){return s.delete(k)})}
+  function keys(st){return tx(st,'readonly',function(s){return s.getAllKeys()})}
   function rid(){return Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)),function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}
+  function hasData(o){return !!o&&['invoices','transfers','expenses','docs','employees','contracts'].some(function(k){return o[k]&&o[k].length})}
 
-  // ---- الملفات المرفوعة تُقرأ من الجهاز بدل خادم Claude ----
+  // ---- الاتصال بالخادم ----
+  if(!window.supabase||!window.supabase.createClient){cover.innerHTML='<div style="text-align:center;line-height:1.9">تعذّر الاتصال. تأكد من الإنترنت ثم <a href="" style="color:#15804f">حدّث الصفحة</a>.</div>';window.claude={use:function(){return new Promise(function(){})}};return}
+  var sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fadaa-auth'}});
+  var me={email:'',role:null},rev=+(ls(REVK)||-1);
+
+  // ---- المرفقات: من الجهاز أولاً، وإلا من المخزن الخاص ----
+  function bpath(id){return 'b/'+id+'.txt'}
+  function pushBlob(id,text){return sb.storage.from('acc').upload(bpath(id),new Blob([text],{type:'text/plain'}),{upsert:true,contentType:'text/plain'}).then(function(r){if(r.error)throw r.error})}
+  function blobQ(){try{return JSON.parse(ls(BQK)||'[]')}catch(e){return[]}}
+  function setBlobQ(q){ls(BQK,q.length?JSON.stringify(q):null)}
+  function queueBlob(id){var q=blobQ();if(q.indexOf(id)<0){q.push(id);setBlobQ(q)}}
+  function flushBlobs(){var q=blobQ();if(!q.length)return Promise.resolve();var id=q[0];
+    return get('blobs',id).then(function(t){return t==null?null:pushBlob(id,t)}).then(function(){setBlobQ(blobQ().filter(function(x){return x!==id}));return flushBlobs()})}
   var origFetch=window.fetch.bind(window);
   window.fetch=function(u,o){var s=typeof u==='string'?u:(u&&u.url)||'';var m=s.match(/\/_blob\/([A-Za-z0-9]+)/);
-    if(m&&(s.indexOf('://')<0||s.indexOf(location.origin)===0)){return get('blobs',m[1]).then(function(v){return v==null?new Response('',{status:404}):new Response(v)})}
+    if(m&&(s.indexOf('://')<0||s.indexOf(location.origin)===0)){var id=m[1];
+      return get('blobs',id).then(function(v){if(v!=null)return new Response(v);
+        return sb.storage.from('acc').download(bpath(id)).then(function(r){if(r.error||!r.data)return new Response('',{status:404});
+          return r.data.text().then(function(t){put('blobs',id,t).catch(function(){});return new Response(t)})})})}
     return origFetch(u,o)};
+
+  // ---- الحفظ على الخادم ----
+  var pending=null,timer=null,saving=false,conflict=false,pill=null;
+  function status(t,c){if(!pill)return;pill.textContent=t;pill.style.background=c||'#15804f'}
+  function schedule(){clearTimeout(timer);timer=setTimeout(pushNow,1200)}
+  function pushNow(){
+    if(saving||conflict||!pending||!me.role)return Promise.resolve();
+    var st=pending;saving=true;status('جاري الحفظ…','#5b6b75');
+    return sha(st).then(function(h){
+      if(h===ls(HASHK)){pending=pending===st?null:pending;ls(DIRTYK,null);return 'same'}
+      return sb.rpc('acc_save',{p_data:JSON.parse(st),p_f4:null,p_rev:rev}).then(function(r){
+        if(r.error){if(/conflict/.test(r.error.message||''))throw{conflict:1};throw r.error}
+        rev=r.data;ls(REVK,String(rev));ls(HASHK,h);if(pending===st){pending=null;ls(DIRTYK,null)}})})
+    .then(function(){saving=false;status('محفوظ ✓');if(pending)schedule()})
+    .catch(function(e){saving=false;
+      if(e&&e.conflict){conflict=true;showConflict();return}
+      status('غير متصل – بيتحفظ لاحقاً','#b9770e');clearTimeout(timer);timer=setTimeout(pushNow,15000)})}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&pending){clearTimeout(timer);pushNow()}});
+  window.addEventListener('online',function(){flushBlobs().catch(function(){});if(pending)pushNow()});
+
+  function banner(html){var b=document.getElementById('fxBan');if(b)b.remove();b=document.createElement('div');b.id='fxBan';
+    b.style.cssText='position:fixed;top:10px;right:10px;left:10px;z-index:100001;background:#fff7e6;border:1px solid #f0c36d;border-radius:16px;padding:14px;font-family:'+FONT+';direction:rtl;color:#5a3d00;box-shadow:0 8px 30px #0003;display:grid;gap:10px';
+    b.innerHTML=html;document.body.appendChild(b);return b}
+  function showConflict(){status('يحتاج قرار','#c0392b');
+    var b=banner('<b>البيانات تعدّلت من جهاز آخر</b><div style="line-height:1.8">عشان ما تضيع تعديلات أحد، اختر:</div>'+
+      '<button id="fxPull" style="'+BTN+'">اعرض آخر نسخة من الخادم</button>'+
+      '<button id="fxKeep" style="'+BTN2+'">احفظ نسخة هذا الجهاز فوقها</button>');
+    b.querySelector('#fxPull').onclick=function(){ls(DIRTYK,null);ls(REVK,null);location.reload()};
+    b.querySelector('#fxKeep').onclick=function(){sb.from('acc_doc').select('rev').eq('id',1).single().then(function(r){if(r.error)throw r.error;rev=r.data.rev;conflict=false;b.remove();ls(HASHK,null);pushNow()}).catch(function(){b.remove();conflict=false;status('غير متصل','#b9770e')})}}
 
   var api={
     artifact:{publish:function(html){var m=String(html).match(/<script id="state" type="application\/json"[^>]*>([\s\S]*?)<\/script>/);
-      return m?put('kv','state',m[1]):Promise.resolve()}},
+      if(!m)return Promise.resolve();var st=m[1];pending=st;ls(DIRTYK,'1');schedule();
+      return put('kv','state',st).catch(function(){})}},
     downloads:{save:function(o){var d=o&&o.data,b=d instanceof Blob?d:new Blob([d]);var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(o&&o.filename)||'file';
       document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},5000);return Promise.resolve({status:'saved'})}},
-    assets:{upload:function(blob){var id=rid();return blob.text().then(function(t){return put('blobs',id,t)}).then(function(){return{id:id,url:'/_blob/'+id,sizeBytes:blob.size}})},
-      delete:function(id){return del('blobs',id)}}
+    assets:{upload:function(blob){var id=rid();return blob.text().then(function(t){return put('blobs',id,t).then(function(){return pushBlob(id,t).catch(function(){queueBlob(id)})})}).then(function(){return{id:id,url:'/_blob/'+id,sizeBytes:blob.size}})},
+      delete:function(id){return del('blobs',id).then(function(){return sb.storage.from('acc').remove([bpath(id)])}).catch(function(){})}}
   };
-  window.claude={use:function(n){return api[n]?Promise.resolve(api[n]):Promise.reject({code:'unavailable'})}};
+  var waiters=[];
+  window.claude={use:function(n){if(!api[n])return Promise.reject({code:'unavailable'});return new Promise(function(ok){if(me.role)ok(api[n]);else waiters.push(function(){ok(api[n])})})}};
 
-  // ---- أول تشغيل على هذا الجهاز: استرجاع أو استيراد ----
-  function overlay(){var w=document.createElement('div');w.id='fxImp';
-    w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(10,14,18,.6);display:grid;place-items:center;padding:20px;font-family:Tajawal,"IBM Plex Sans Arabic",system-ui,sans-serif;direction:rtl';
-    w.innerHTML='<div style="background:#fff;color:#1b2a33;border-radius:22px;padding:22px;max-width:440px;width:100%;display:grid;gap:12px;box-shadow:0 20px 60px #0006">'+
-      '<b style="font-size:21px">نقل بيانات المحاسبة لهذا الجهاز</b>'+
-      '<p style="margin:0;line-height:1.8;color:#4a5a64">افتح برنامج المحاسبة القديم داخل Claude، واضغط زر «تصدير للنقل» الأخضر تحت الشاشة. بيتنزّل لك ملف، اختره هنا.</p>'+
-      '<label style="display:grid;place-items:center;min-height:56px;border-radius:14px;background:#15804f;color:#fff;font-weight:700;font-size:17px;cursor:pointer">اختر ملف النقل<input type="file" accept=".json,application/json" style="display:none" id="fxFile"></label>'+
-      '<div id="fxMsg" style="color:#4a5a64;font-size:14px;min-height:20px"></div>'+
-      '<button id="fxSkip" style="min-height:46px;border-radius:14px;border:1px solid #dfe5e9;background:#fff;font:inherit;font-weight:700;cursor:pointer">ابدأ بدون بيانات</button>'+
-      '<p style="margin:0;font-size:12.5px;color:#7d8c95;line-height:1.7">البيانات تنحفظ على هذا الجهاز فقط، وما تنرفع لأي موقع.</p></div>';
-    document.body.appendChild(w);
-    w.querySelector('#fxSkip').onclick=function(){try{localStorage.setItem('fadaa-start-empty','1')}catch(e){}w.remove()};
-    w.querySelector('#fxFile').onchange=function(e){var f=e.target.files[0];if(!f)return;var msg=w.querySelector('#fxMsg');msg.textContent='جاري قراءة الملف…';
-      f.text().then(function(t){var o=JSON.parse(t);if(!o||o.kind!=='fadaa-transfer'||!o.state)throw new Error('bad');
-        var ids=Object.keys(o.blobs||{}),i=0;msg.textContent='جاري حفظ الملفات المرفقة… 0 من '+ids.length;
-        function next(){if(i>=ids.length)return Promise.resolve();var id=ids[i++];return put('blobs',id,o.blobs[id]).then(function(){msg.textContent='جاري حفظ الملفات المرفقة… '+i+' من '+ids.length;return next()})}
-        return next().then(function(){var st=JSON.stringify(o.state),f4=JSON.stringify(o.f4||{});return put('kv','f4',f4).then(function(){return put('kv','state',st)}).then(function(){localStorage.setItem('fadaa-f4',f4);sessionStorage.setItem('fx.state',st)})})})
-      .then(function(){msg.textContent='تم النقل. لحظات…';setTimeout(function(){location.reload()},500)})
-      .catch(function(){msg.style.color='#c0392b';msg.textContent='هذا مو ملف نقل صحيح. تأكد إنه الملف اللي نزل من زر «تصدير للنقل».'})}}
-  if(!startedEmpty&&(!hadLocal||emptyLocal)){get('kv','state').then(function(st){var has=false;try{var o=JSON.parse(st||'null');has=!!o&&['invoices','transfers','expenses','docs'].some(function(k){return o[k]&&o[k].length})}catch(e){}st=has?st:null;
-      if(st){get('kv','f4').then(function(f4){try{if(f4)localStorage.setItem('fadaa-f4',f4);sessionStorage.setItem('fx.state',st)}catch(e){}location.reload()});return}
-      if(document.body)overlay();else document.addEventListener('DOMContentLoaded',overlay)})
-    .catch(function(){document.addEventListener('DOMContentLoaded',overlay)})}
+  // ---- شاشة الدخول ----
+  function trErr(e){var m=(e&&(e.message||e.error_description))||'';
+    if(/Invalid login/i.test(m))return 'الإيميل أو كلمة المرور غير صحيحة';
+    if(/not confirmed/i.test(m))return 'لازم تأكد الإيميل أول: افتح الرسالة اللي وصلتك واضغط الرابط';
+    if(/already registered|already been registered/i.test(m))return 'هذا الإيميل مسجّل. اضغط «دخول»';
+    if(/at least|weak|Password should/i.test(m))return 'كلمة المرور قصيرة. استخدم 8 أحرف أو أكثر';
+    if(/rate limit|too many/i.test(m))return 'محاولات كثيرة. انتظر دقائق وحاول مرة ثانية';
+    if(/fetch|network/i.test(m))return 'ما فيه اتصال بالإنترنت';
+    return m||'صار خطأ، حاول مرة ثانية'}
+  function back(){return location.origin+location.pathname}
+  function showLogin(note){
+    var c=card('<b style="font-size:22px">برنامج الشركة – المحاسبة</b>'+
+      '<div style="color:#4a5a64;line-height:1.8">سجّل دخولك عشان تفتح بياناتك من أي جهاز.</div>'+
+      '<input id="fxE" type="email" autocomplete="username" placeholder="الإيميل" style="'+INP+'">'+
+      '<input id="fxP" type="password" autocomplete="current-password" placeholder="كلمة المرور" style="'+INP+'">'+
+      '<button id="fxIn" style="'+BTN+'">دخول</button>'+
+      '<button id="fxUp" style="'+BTN2+'">أول مرة؟ أنشئ حساب</button>'+
+      '<div id="fxM" style="min-height:22px;line-height:1.8;font-size:14.5px;color:#4a5a64"></div>'+
+      '<a href="#" id="fxF" style="color:#15804f;font-size:14px;justify-self:start">نسيت كلمة المرور</a>');
+    var E=c.querySelector('#fxE'),P=c.querySelector('#fxP'),M=c.querySelector('#fxM');
+    function msg(t,bad){M.style.color=bad?'#c0392b':'#15804f';M.textContent=t}
+    if(note)msg(note);
+    function busy(b){c.querySelectorAll('button').forEach(function(x){x.disabled=b;x.style.opacity=b?.6:1})}
+    c.querySelector('#fxIn').onclick=function(){if(!E.value||!P.value)return msg('اكتب الإيميل وكلمة المرور',1);busy(1);msg('');
+      sb.auth.signInWithPassword({email:E.value.trim(),password:P.value}).then(function(r){busy(0);if(r.error)return msg(trErr(r.error),1);afterLogin()})};
+    P.onkeydown=function(e){if(e.key==='Enter')c.querySelector('#fxIn').click()};
+    c.querySelector('#fxUp').onclick=function(){if(!E.value||!P.value)return msg('اكتب إيميلك وكلمة مرور جديدة (8 أحرف أو أكثر)، ثم اضغط «أنشئ حساب»',1);busy(1);msg('');
+      sb.auth.signUp({email:E.value.trim(),password:P.value,options:{emailRedirectTo:back()}}).then(function(r){busy(0);if(r.error)return msg(trErr(r.error),1);
+        if(r.data&&r.data.session)return afterLogin();msg('أرسلنا لك رسالة على الإيميل. افتحها واضغط رابط التأكيد، وبيفتح البرنامج مباشرة.')})};
+    c.querySelector('#fxF').onclick=function(e){e.preventDefault();if(!E.value)return msg('اكتب إيميلك أولاً، ثم اضغط «نسيت كلمة المرور»',1);
+      sb.auth.resetPasswordForEmail(E.value.trim(),{redirectTo:back()}).then(function(r){if(r.error)return msg(trErr(r.error),1);msg('أرسلنا رابط تغيير كلمة المرور لإيميلك.')})};
+  }
+  function showNewPass(){var c=card('<b style="font-size:20px">كلمة مرور جديدة</b><input id="fxP" type="password" autocomplete="new-password" placeholder="8 أحرف أو أكثر" style="'+INP+'"><button id="fxS" style="'+BTN+'">حفظ</button><div id="fxM" style="color:#c0392b;min-height:20px"></div>');
+    c.querySelector('#fxS').onclick=function(){sb.auth.updateUser({password:c.querySelector('#fxP').value}).then(function(r){if(r.error){c.querySelector('#fxM').textContent=trErr(r.error);return}afterLogin()})}}
+  function showDenied(){var c=card('<b style="font-size:20px">حسابك غير مصرّح له</b><div style="line-height:1.8;color:#4a5a64">الإيميل <b dir="ltr">'+me.email+'</b> ما هو ضمن مستخدمي الشركة. اطلب من المدير يضيفه من زر «المستخدمون»، ثم ادخل مرة ثانية.</div><button id="fxO" style="'+BTN2+'">تسجيل خروج</button>');
+    c.querySelector('#fxO').onclick=signOut}
+  function signOut(){sb.auth.signOut().finally(function(){[LSKEY,REVK,HASHK,DIRTYK,BQK,'fadaa-f4','fadaa-start-empty'].forEach(function(k){ls(k,null)});
+    try{indexedDB.deleteDatabase('fadaa-acc')}catch(e){}setTimeout(function(){location.replace(back())},200)})}
 
-  // ---- التنقل بين أقسام البرنامج ----
-  function nav(){var a=document.createElement('a');a.href='team.html';a.textContent='متابعة الفريق ←';a.setAttribute('aria-label','الانتقال إلى متابعة الفريق');
-    a.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;padding:9px 14px;border-radius:999px;background:#15804f;color:#fff;font:700 14px Tajawal,"IBM Plex Sans Arabic",system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px #0003';
-    document.body.appendChild(a)}
-  if(document.body)nav();else document.addEventListener('DOMContentLoaded',nav);
+  // ---- بعد الدخول: مزامنة ----
+  function installAndReload(st,f4,r,h){try{ls('fadaa-f4',JSON.stringify(f4||{}));ls(REVK,String(r));ls(HASHK,h);ls(DIRTYK,null);sessionStorage.setItem('fx.state',st)}catch(e){}
+    return put('kv','state',st).catch(function(){}).then(function(){location.reload()})}
+  function localState(){var raw=ls(LSKEY);var o=null;try{o=JSON.parse(raw||'null')}catch(e){}
+    if(hasData(o))return Promise.resolve(raw);return get('kv','state').then(function(s){try{return hasData(JSON.parse(s||'null'))?s:null}catch(e){return null}}).catch(function(){return null})}
+  function uploadAll(st,f4,blobs,say){
+    var ids=blobs?Object.keys(blobs):null;
+    var idsP=ids?Promise.resolve(ids):keys('blobs').catch(function(){return[]});
+    return idsP.then(function(list){var i=0;
+      function next(){if(i>=list.length)return Promise.resolve();var id=list[i++];say('جاري رفع المرفقات… '+i+' من '+list.length);
+        var tP=blobs?Promise.resolve(blobs[id]):get('blobs',id);
+        return tP.then(function(t){if(t==null)return;return (blobs?put('blobs',id,t):Promise.resolve()).then(function(){return pushBlob(id,t)})}).then(next)}
+      return next()})
+    .then(function(){say('جاري رفع البيانات…');return sb.from('acc_doc').select('rev').eq('id',1).single()})
+    .then(function(r){if(r.error)throw r.error;return sb.rpc('acc_save',{p_data:JSON.parse(st),p_f4:f4||{},p_rev:r.data.rev})})
+    .then(function(r){if(r.error)throw r.error;return sha(st).then(function(h){return installAndReload(st,f4,r.data,h)})})}
+  function progress(title){var c=card('<b style="font-size:20px">'+title+'</b><div id="fxM" style="color:#4a5a64;line-height:1.8">لا تسكّر الصفحة…</div>');var M=c.querySelector('#fxM');return function(t){M.textContent=t}}
+  function failCard(t){var c=card('<b style="font-size:20px;color:#c0392b">ما اكتملت العملية</b><div style="line-height:1.8;color:#4a5a64">'+t+'</div><button style="'+BTN+'" onclick="location.reload()">حاول مرة ثانية</button>')}
+  function importCard(){
+    var c=card('<b style="font-size:21px">انقل بيانات المحاسبة للخادم</b>'+
+      '<p style="margin:0;line-height:1.8;color:#4a5a64">افتح برنامج المحاسبة القديم داخل Claude، واضغط زر «تصدير للنقل» الأخضر. بيتنزّل لك ملف، اختره هنا وبيترفع لحسابك.</p>'+
+      '<label style="'+BTN+';display:grid;place-items:center">اختر ملف النقل<input type="file" accept=".json,application/json" style="display:none" id="fxFile"></label>'+
+      '<div id="fxMsg" style="color:#4a5a64;font-size:14px;min-height:20px;line-height:1.8"></div>'+
+      '<button id="fxSkip" style="'+BTN2+'">ابدأ بدون بيانات</button>');
+    var msg=c.querySelector('#fxMsg');
+    c.querySelector('#fxSkip').onclick=function(){ls('fadaa-start-empty','1');finish()};
+    c.querySelector('#fxFile').onchange=function(e){var f=e.target.files[0];if(!f)return;msg.textContent='جاري قراءة الملف…';
+      f.text().then(function(t){var o=JSON.parse(t);if(!o||o.kind!=='fadaa-transfer'||!o.state)throw{bad:1};
+        return uploadAll(JSON.stringify(o.state),o.f4||{},o.blobs||{},function(s){msg.textContent=s})})
+      .catch(function(e){msg.style.color='#c0392b';msg.textContent=e&&e.bad||e instanceof SyntaxError?'هذا مو ملف نقل صحيح. تأكد إنه الملف اللي نزل من زر «تصدير للنقل».':'تعذّر الرفع: '+trErr(e)})}}
+
+  function afterLogin(){
+    cover.innerHTML='<div style="font-size:17px;color:#4a5a64">جاري جلب بياناتك…</div>';
+    sb.auth.getUser().then(function(u){me.email=(u.data&&u.data.user&&u.data.user.email)||'';return sb.rpc('acc_claim')})
+    .then(function(r){if(r.error)throw r.error;me.role=r.data;if(!me.role){showDenied();throw{handled:1}}
+      return sb.from('acc_doc').select('data,f4,rev').eq('id',1).single()})
+    .then(function(r){if(r.error)throw r.error;var row=r.data;
+      var dirty=ls(DIRTYK)==='1';
+      if(row.rev>0&&hasData(row.data)){
+        if(row.rev===rev)return finish();                       // الجهاز محدّث
+        if(dirty&&rev>=0){conflict=true;finish();showConflict();return}   // تعديلات محلية لم تُرفع وفي الخادم أحدث
+        var st=JSON.stringify(row.data);return sha(st).then(function(h){return installAndReload(st,row.f4,row.rev,h)})}
+      // الخادم فاضي: ارفع ما في الجهاز، أو اطلب ملف النقل
+      return localState().then(function(st){
+        if(st){var say=progress('نرفع بياناتك للخادم لأول مرة');var f4={};try{f4=JSON.parse(ls('fadaa-f4')||'{}')}catch(e){}
+          return uploadAll(st,f4,null,say)}
+        if(ls('fadaa-start-empty')==='1'){rev=row.rev;return finish()}
+        importCard()})})
+    .catch(function(e){if(e&&e.handled)return;failCard('تأكد من الإنترنت. ('+trErr(e)+')')})}
+
+  function finish(){
+    waiters.splice(0).forEach(function(f){f()});reveal();flushBlobs().catch(function(){})}
+
+  // ---- شريط سفلي: حالة الحفظ والتنقل ----
+  var onReady=function(){
+    var bar=document.createElement('div');bar.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;display:flex;gap:6px;flex-wrap:wrap;font:700 13px '+FONT+';direction:rtl';
+    function chip(t,bg){var a=document.createElement('button');a.textContent=t;a.style.cssText='padding:8px 12px;border-radius:999px;border:0;background:'+bg+';color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 14px #0003';bar.appendChild(a);return a}
+    pill=chip('محفوظ ✓','#15804f');pill.style.cursor='default';
+    chip('متابعة الفريق','#2c3e50').onclick=function(){location.href='team.html'};
+    if(me.role==='owner')chip('المستخدمون','#2c3e50').onclick=members;
+    chip('خروج','#7d8c95').onclick=function(){if(pending){alert('فيه تعديلات ما انحفظت للحين. انتظر ثواني وحاول.');pushNow();return}if(confirm('تسجيل خروج؟ بتنمسح النسخة المحلية من هذا الجهاز، وبياناتك باقية على الخادم.'))signOut()};
+    document.body.appendChild(bar);
+    if(ls(DIRTYK)==='1'&&!conflict){var raw=ls(LSKEY);if(raw){pending=raw;schedule()}}
+  };
+  function members(){sb.from('acc_members').select('email,role').order('added_at').then(function(r){
+    var list=(r.data||[]).map(function(m){return m.email+(m.role==='owner'?' (المالك)':'')}).join('\n');
+    var e=prompt('المستخدمون الحاليون:\n'+list+'\n\nلإضافة مستخدم (مثلاً المحاسب) اكتب إيميله.\nلحذف مستخدم اكتب - ثم إيميله.','');
+    if(!e)return;e=e.trim();var rm=e[0]==='-';if(rm)e=e.slice(1).trim();
+    sb.rpc(rm?'acc_remove_member':'acc_add_member',{p_email:e}).then(function(x){alert(x.error?'تعذّر: '+trErr(x.error):(rm?'تم الحذف.':'تمت الإضافة. خله يفتح نفس الرابط ويضغط «أنشئ حساب» بنفس الإيميل.'))})})}
+
+  // ---- البداية ----
+  function start(){
+    if(authHash){var p={};authHash.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)p[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '))});
+      if(p.error_description)return showLogin('الرابط منتهي أو مستخدم. سجّل دخول أو اطلب رابط جديد.');
+      if(p.access_token)return sb.auth.setSession({access_token:p.access_token,refresh_token:p.refresh_token}).then(function(r){
+        if(r.error)return showLogin('الرابط منتهي. سجّل دخول.');if(p.type==='recovery')return showNewPass();afterLogin()})}
+    sb.auth.getSession().then(function(r){if(r.data&&r.data.session)afterLogin();else showLogin()}).catch(function(){showLogin()})}
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
   window.FADAA_DB={get:get,put:put};
 })();
 </script>
