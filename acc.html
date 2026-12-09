@@ -197,7 +197,7 @@
     .catch(function(e){if(e&&e.handled)return;failCard('تأكد من الإنترنت. ('+trErr(e)+')')})}
 
   function finish(){
-    try{if(sessionStorage.getItem('fx.next')==='team.html'){sessionStorage.removeItem('fx.next');location.replace('team.html');return}}catch(e){}
+    try{var nx=sessionStorage.getItem('fx.next');if(nx==='team.html'||nx==='hub.html'){sessionStorage.removeItem('fx.next');location.replace(nx);return}}catch(e){}
     waiters.splice(0).forEach(function(f){f()});reveal();flushBlobs().catch(function(){})}
 
   // ---- شريط سفلي: حالة الحفظ والتنقل ----
