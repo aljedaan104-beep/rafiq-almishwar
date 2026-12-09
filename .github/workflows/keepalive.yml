@@ -16,8 +16,8 @@ jobs:
         run: |
           fail=0
           for t in acc_doc trk_cfg; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$SB_URL/rest/v1/$t?select=id&limit=1" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY")
-            echo "$t -> HTTP $code"
+            code=$(curl -s -o /tmp/out -w '%{http_code}' "$SB_URL/rest/v1/$t?select=id&limit=1" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY")
+            echo "$t -> HTTP $code $(head -c 200 /tmp/out)"
             if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then fail=1; fi
           done
           if [ $fail = 1 ]; then echo "قاعدة البيانات لا ترد – قد تكون متوقفة. افتح لوحة Supabase واضغط Resume project"; exit 1; fi
