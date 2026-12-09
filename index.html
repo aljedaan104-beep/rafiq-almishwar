@@ -131,7 +131,7 @@ h1{margin:clamp(4px,1vh,12px) 0 0;font:700 clamp(24px,min(4.4vw,5.6vh),56px)/1.2
 <div class="page">
   <header class="top">
     <span class="tag">الرياض · المملكة العربية السعودية</span>
-    <span style="display:flex;align-items:center"><a class="hubl" id="hubl" href="hub.html" title="المهم: التجديدات والمعلومات" aria-label="المهم" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a><a class="in" href="acc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>دخول</a></span>
+    <span style="display:flex;align-items:center"><a class="hubl" id="hubl" href="hub.html" title="مستودع التجديدات والمعلومات" aria-label="مستودع التجديدات والمعلومات" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a><a class="in" href="acc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>دخول</a></span>
   </header>
 
   <main class="main">
@@ -184,7 +184,7 @@ h1{margin:clamp(4px,1vh,12px) 0 0;font:700 clamp(24px,min(4.4vw,5.6vh),56px)/1.2
   var h='';for(var r=0;r<2;r++)P.forEach(function(p){h+='<div class="pl"'+(r?' aria-hidden="true"':'')+'><img src="brand/'+p[0]+'.png" alt="'+(r?'':p[1])+'"></div>'});
   document.getElementById('track').innerHTML=h;
 
-  // جرس «المهم»: يظهر فقط على جهاز المالك بعد أول دخول للقسم، مع عدد التجديدات القريبة
+  // جرس مستودع التجديدات والمعلومات: يظهر فقط على جهاز المالك بعد أول دخول للقسم، مع عدد التجديدات القريبة
   try{var ha=JSON.parse(localStorage.getItem('fadaa-hub-alert')||'null');
     if(ha&&localStorage.getItem('fadaa-auth')){var hb=document.getElementById('hubl'),t0=new Date();t0.setHours(0,0,0,0);
       var due=(ha.d||[]).filter(function(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m&&(new Date(+m[1],m[2]-1,+m[3])-t0)/864e5<=30}).length;
