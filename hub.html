@@ -129,11 +129,14 @@ function toast(t){var e=document.getElementById('toast');e.textContent=t;e.class
 function msg(t,p,btn){app.innerHTML='<div class="msg"><h2>'+t+'</h2><p>'+p+'</p>'+(btn||'')+'</div>'}
 
 var HOSTNOTE='ملفات الموقع على GitHub وتُنشر عبر GitHub Pages مجاناً، ولا تحتاج تجديداً. المهم فقط أن يبقى حساب GitHub فعّالاً، وأن يتجدد الدومين.';
+var DBNOTE='Supabase: فيها حسابات الدخول وبيانات المحاسبة ومتابعة الفريق. الخطة المجانية لا تحتاج تجديداً، لكن انتبه لأمرين:\n• إذا لم يُستخدم الموقع أسبوعاً كاملاً يتوقف المشروع مؤقتاً، وتصلك رسالة تحذير قبلها بأسبوع تقريباً. لإعادته: افتح لوحة Supabase واضغط Resume project.\n• الخطة المجانية بلا نسخ احتياطية تلقائية، فاحفظ نسخة من المحاسبة بين فترة وأخرى.';
+function dbItem(){return{id:uid(),name:'قاعدة البيانات',by:'Supabase',date:'',cost:'مجانية',auto:false,free:true,url:'https://supabase.com/dashboard/project/gjxdervzhoyekezwequb',note:DBNOTE}}
 // بيانات البداية: تعبّأ أول مرة فقط، وكلها قابلة للتعديل
 function seed(){return{
   renew:[
     {id:uid(),name:'الدومين fadaa4.com',by:'Cloudflare',date:'',cost:'',auto:false,url:'https://dash.cloudflare.com/',note:'من Cloudflare › Domain Registration تجد تاريخ الانتهاء وتقدر تفعّل التجديد التلقائي.'},
     {id:uid(),name:'استضافة الموقع',by:'GitHub Pages',date:'',cost:'مجانية',auto:false,free:true,url:'https://github.com/aljedaan104-beep/rafiq-almishwar',note:HOSTNOTE},
+    dbItem(),
     {id:uid(),name:'السجل التجاري',by:'وزارة التجارة',date:'',cost:'',auto:false,url:'https://mc.gov.sa/',note:'س.ت 1010487781'}
   ],
   info:[
@@ -286,6 +289,7 @@ sb.auth.getSession().then(function(s){
 .then(function(){['renew','info','links'].forEach(function(k){D[k]=D[k]||[]});
   // تعبئة بند الاستضافة لمن حُفظت بياناته قبل معرفة المزوّد
   var mig=false;D.renew.forEach(function(r){if(r.name==='استضافة الموقع'&&!r.by&&!r.date&&!r.free){r.by='GitHub Pages';r.cost='مجانية';r.free=true;r.url='https://github.com/aljedaan104-beep/rafiq-almishwar';r.note=HOSTNOTE;mig=true}});
+  if(!D.renew.some(function(r){return r.by==='Supabase'})){var hi=D.renew.findIndex(function(r){return r.name==='استضافة الموقع'});D.renew.splice(hi<0?D.renew.length:hi+1,0,dbItem());mig=true}
   if(mig)push();D.notes=D.notes||'';cacheLocal();render()})
 .catch(function(e){if(e&&e.h)return;var c=ls(LKEY);
   if(c){try{D=JSON.parse(c);render();setPill('بدون اتصال – نسخة الجهاز','err');return}catch(x){}}
