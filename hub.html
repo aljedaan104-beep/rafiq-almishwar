@@ -128,11 +128,12 @@ function uid(){return Math.random().toString(36).slice(2,10)}
 function toast(t){var e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 function msg(t,p,btn){app.innerHTML='<div class="msg"><h2>'+t+'</h2><p>'+p+'</p>'+(btn||'')+'</div>'}
 
+var HOSTNOTE='ملفات الموقع على GitHub وتُنشر عبر GitHub Pages مجاناً، ولا تحتاج تجديداً. المهم فقط أن يبقى حساب GitHub فعّالاً، وأن يتجدد الدومين.';
 // بيانات البداية: تعبّأ أول مرة فقط، وكلها قابلة للتعديل
 function seed(){return{
   renew:[
     {id:uid(),name:'الدومين fadaa4.com',by:'Cloudflare',date:'',cost:'',auto:false,url:'https://dash.cloudflare.com/',note:'من Cloudflare › Domain Registration تجد تاريخ الانتهاء وتقدر تفعّل التجديد التلقائي.'},
-    {id:uid(),name:'استضافة الموقع',by:'',date:'',cost:'',auto:false,url:'',note:'حدّد مزوّد الاستضافة وتاريخ التجديد إن وُجد.'},
+    {id:uid(),name:'استضافة الموقع',by:'GitHub Pages',date:'',cost:'مجانية',auto:false,free:true,url:'https://github.com/aljedaan104-beep/rafiq-almishwar',note:HOSTNOTE},
     {id:uid(),name:'السجل التجاري',by:'وزارة التجارة',date:'',cost:'',auto:false,url:'https://mc.gov.sa/',note:'س.ت 1010487781'}
   ],
   info:[
@@ -163,7 +164,7 @@ var D=null,sb=null,saving=null,dirty=false;
 // ---- الحفظ: ملف واحد في المخزن الخاص بالشركة، ونسخة على الجهاز ----
 function cacheLocal(){ls(LKEY,JSON.stringify(D));
   // للرئيسية: تواريخ الانتهاء فقط، لتحسب الأيام بنفسها كل مرة
-  ls(AKEY,JSON.stringify({d:D.renew.map(function(r){return r.date}).filter(Boolean),miss:D.renew.filter(function(r){return!r.date}).length}))}
+  ls(AKEY,JSON.stringify({d:D.renew.map(function(r){return r.date}).filter(Boolean),miss:D.renew.filter(function(r){return!r.date&&!r.free}).length}))}
 function save(){cacheLocal();dirty=true;setPill('جاري الحفظ…');clearTimeout(save.t);save.t=setTimeout(push,700)}
 function push(){if(saving)return saving.then(push);var body=JSON.stringify(D);
   saving=sb.storage.from('acc').upload(PATH,new Blob([body],{type:'text/plain'}),{upsert:true,contentType:'text/plain'})
@@ -186,8 +187,8 @@ function ics(r){var d=pd(r.date);if(!d)return;
 
 // ---- العرض ----
 function render(){
-  var R=D.renew.slice().sort(function(a,b){var x=daysLeft(a.date),y=daysLeft(b.date);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return x-y});
-  var next=R.find(function(r){return r.date}),miss=R.filter(function(r){return!r.date}).length,hn,hc='',hi='✅';
+  var R=D.renew.slice().sort(function(a,b){if(!!a.free!==!!b.free)return a.free?1:-1;var x=daysLeft(a.date),y=daysLeft(b.date);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return x-y});
+  var next=R.find(function(r){return r.date&&!r.free}),miss=R.filter(function(r){return!r.date&&!r.free}).length,hn,hc='',hi='✅';
   if(next){var n=daysLeft(next.date);
     if(n<0){hc='red';hi='⛔';hn='<h1>انتهى «'+esc(next.name)+'» منذ '+(-n)+' '+dword(n)+'!</h1><p>جدّده الآن قبل أن يتوقف.</p>'}
     else if(n<=30){hc='red';hi='⏰';hn='<h1>«'+esc(next.name)+'» ينتهي بعد '+n+' '+dword(n)+'</h1><p>حان وقت التجديد.</p>'}
@@ -200,16 +201,16 @@ function render(){
    '<div class="hero '+hc+'"><div class="big">'+hi+'</div><div>'+hn+'</div></div>';
 
   h+='<section><div class="sh"><h2>التجديدات</h2><button class="add" data-a="addR">＋ إضافة</button></div><div class="grid">';
-  R.forEach(function(r){var n=daysLeft(r.date),L=lvl(n),pct=n==null?0:Math.max(4,Math.min(100,100-n/365*100));
+  R.forEach(function(r){var n=r.free?null:daysLeft(r.date),L=r.free?'g':lvl(n),pct=n==null?0:Math.max(4,Math.min(100,100-n/365*100));
     var col={r:'var(--red)',a:'var(--amber)',g:'var(--green)',n:'transparent'}[L];
-    h+='<div class="card'+(L==='r'?' r-edge':'')+'"><div class="days '+L+'">'+(n==null?'<small>بلا<br>تاريخ</small>':n<0?'<b>!</b><small>منتهي</small>':'<b>'+n+'</b><small>'+(n===1?'يوم':'يوم')+'</small>')+'</div>'+
+    h+='<div class="card'+(L==='r'?' r-edge':'')+'"><div class="days '+L+'">'+(r.free?'<b>∞</b><small>دائم</small>':n==null?'<small>بلا<br>تاريخ</small>':n<0?'<b>!</b><small>منتهي</small>':'<b>'+n+'</b><small>'+(n===1?'يوم':'يوم')+'</small>')+'</div>'+
       '<h3>'+esc(r.name)+(r.auto?'<span class="tag">تجديد تلقائي</span>':'')+'</h3>'+
-      '<div class="sub">'+(r.by?esc(r.by)+' · ':'')+(r.date?GF.format(pd(r.date))+(HF?' — '+HF.format(pd(r.date)):''):'لم يُحدَّد تاريخ الانتهاء')+(r.cost?' · '+esc(r.cost):'')+'</div>'+
-      (r.date?'<div class="bar"><i style="width:'+pct+'%;background:'+col+'"></i></div>':'')+
+      '<div class="sub">'+(r.by?esc(r.by)+' · ':'')+(r.free?'لا يحتاج تجديداً':r.date?GF.format(pd(r.date))+(HF?' — '+HF.format(pd(r.date)):''):'لم يُحدَّد تاريخ الانتهاء')+(r.cost?' · '+esc(r.cost):'')+'</div>'+
+      (r.date&&!r.free?'<div class="bar"><i style="width:'+pct+'%;background:'+col+'"></i></div>':'')+
       (r.note?'<div class="note">'+esc(r.note)+'</div>':'')+
       '<div class="acts"><button data-a="editR" data-id="'+r.id+'">✎ تعديل</button>'+
       (r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">↗ فتح الموقع</a>':'')+
-      (r.date?'<button data-a="ics" data-id="'+r.id+'">📅 أضف لتقويم الجوال</button><button data-a="renewed" data-id="'+r.id+'">✓ جدّدته</button>':'')+'</div></div>'});
+      (r.date&&!r.free?'<button data-a="ics" data-id="'+r.id+'">📅 أضف لتقويم الجوال</button><button data-a="renewed" data-id="'+r.id+'">✓ جدّدته</button>':'')+'</div></div>'});
   h+='</div></section>';
 
   h+='<section><div class="sh"><h2>معلومات مهمة</h2><button class="add" data-a="addI">＋ إضافة</button></div><div class="info">';
@@ -232,12 +233,13 @@ function openR(r){var isNew=!r;r=r||{id:uid(),name:'',by:'',date:'',cost:'',auto
    '<div class="row"><label>الجهة / المزوّد<input name="by" value="'+esc(r.by)+'"></label><label>تاريخ الانتهاء<input type="date" name="date" value="'+esc(r.date)+'"></label></div>'+
    '<div class="row"><label>التكلفة<input name="cost" value="'+esc(r.cost)+'" placeholder="مثلاً: 45 ريال سنوياً"></label><label>رابط التجديد<input name="url" type="url" dir="ltr" value="'+esc(r.url)+'" placeholder="https://"></label></div>'+
    '<label class="chk"><input type="checkbox" name="auto"'+(r.auto?' checked':'')+'> مفعّل عليه التجديد التلقائي</label>'+
+   '<label class="chk"><input type="checkbox" name="free"'+(r.free?' checked':'')+'> دائم / مجاني — لا يحتاج تجديداً</label>'+
    '<label>ملاحظة<textarea name="note" rows="2">'+esc(r.note)+'</textarea></label>'+
    '<div class="btns">'+(isNew?'<span></span>':'<button class="btn d" value="del">حذف</button>')+'<div><button class="btn s" value="cancel" formnovalidate>إلغاء</button><button class="btn p" value="ok">حفظ</button></div></div>';
   dlg.onclose=function(){var v=dlg.returnValue,f=frm.elements;
     if(v==='del'){if(confirm('حذف «'+r.name+'»؟')){D.renew=D.renew.filter(function(x){return x.id!==r.id});save();render()}return}
     if(v!=='ok')return;
-    r.name=f.name.value.trim()||'بدون اسم';r.by=f.by.value.trim();r.date=f.date.value;r.cost=f.cost.value.trim();r.url=f.url.value.trim();r.auto=f.auto.checked;r.note=f.note.value.trim();
+    r.name=f.name.value.trim()||'بدون اسم';r.by=f.by.value.trim();r.date=f.date.value;r.cost=f.cost.value.trim();r.url=f.url.value.trim();r.auto=f.auto.checked;r.free=f.free.checked;if(r.free)r.date='';r.note=f.note.value.trim();
     if(isNew)D.renew.push(r);save();render()};
   dlg.returnValue='';dlg.showModal()}
 function openKV(list,item,title,isLink){var isNew=!item;item=item||{id:uid(),k:'',v:''};
@@ -281,7 +283,10 @@ sb.auth.getSession().then(function(s){
   if(r.data)return r.data.text().then(function(t){D=JSON.parse(t)});
   var c=ls(LKEY);if(c){try{D=JSON.parse(c)}catch(e){}}
   if(!D){D=seed();return push()}})
-.then(function(){['renew','info','links'].forEach(function(k){D[k]=D[k]||[]});D.notes=D.notes||'';cacheLocal();render()})
+.then(function(){['renew','info','links'].forEach(function(k){D[k]=D[k]||[]});
+  // تعبئة بند الاستضافة لمن حُفظت بياناته قبل معرفة المزوّد
+  var mig=false;D.renew.forEach(function(r){if(r.name==='استضافة الموقع'&&!r.by&&!r.date&&!r.free){r.by='GitHub Pages';r.cost='مجانية';r.free=true;r.url='https://github.com/aljedaan104-beep/rafiq-almishwar';r.note=HOSTNOTE;mig=true}});
+  if(mig)push();D.notes=D.notes||'';cacheLocal();render()})
 .catch(function(e){if(e&&e.h)return;var c=ls(LKEY);
   if(c){try{D=JSON.parse(c);render();setPill('بدون اتصال – نسخة الجهاز','err');return}catch(x){}}
   msg('ما اكتملت العملية','تأكد من الإنترنت وحدّث الصفحة. ('+esc((e&&e.message)||'')+')','<a class="btn p" href="" style="text-decoration:none;display:inline-block">حدّث</a>')});
