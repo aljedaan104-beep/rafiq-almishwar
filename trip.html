@@ -84,6 +84,13 @@ body.driving #card,body.driving .top,body.driving #res{display:none!important}
 .trf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:14px;background:var(--chip);font-size:13px;color:var(--mut)}
 .trf[hidden]{display:none}
 .trf .btn{min-height:40px;font-size:14px;flex:none}
+
+#trfTxt{display:block;color:var(--ink);font-size:14px;line-height:1.5;min-width:0}
+#trfTxt b{margin-inline:6px 2px}
+#trfTxt small{display:block;color:var(--mut);font-size:12px}
+.td{width:11px;height:11px;border-radius:50%;display:inline-block}.td.g{background:#1fae5b}.td.y{background:#f5aa28}.td.r{background:#e5253a;box-shadow:0 0 0 4px #e5253a33}
+.trb{display:flex;gap:6px;align-items:center;flex:none}
+.trb .ib{width:40px;height:40px;font-size:20px}
 </style>
 </head>
 <body>
@@ -435,22 +442,45 @@ async function update(){
   if(poly){map.removeLayer(poly);poly=null}
   const line=lineLen(pts);cur={dist:0,line};
   camLayer.clearLayers();if(!drv.on)drv.routeCams=null;
-  if(pts.length<2){S('dist','—');S('sWalk','—');S('sLine','—');S('sCam','—');return}
+  if(pts.length<2){if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}S('dist','—');S('sWalk','—');S('sLine','—');S('sCam','—');paintTrf();return}
   S('sLine',fmtD(line));let geo=pts,dist=line;const my=++tok;
   let dur=0;
-  if(mode==='walk'||mode==='car'){S('dist','…');const car=mode==='car';
+  let trf=null;if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}
+  if(mode==='car'){S('dist','…');cur.trfBusy=true;cur.trf=null;paintTrf();trf=await ttRoute(pts);if(my!==tok)return;cur.trfBusy=false;
+    if(trf){dist=trf.dist;dur=trf.dur;geo=trf.geo}}
+  if((mode==='walk'||mode==='car')&&!trf){S('dist','…');const car=mode==='car';
     try{const c=pts.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';');
       const j=await(await fetch(car?`https://routing.openstreetmap.de/routed-car/route/v1/driving/${c}?overview=full&geometries=geojson`:`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
       if(j.code!=='Ok'||!j.routes||!j.routes[0])throw 0;dist=j.routes[0].distance;dur=j.routes[0].duration;geo=j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
     }catch(e){if(my!==tok)return;toast(car?'ما لقيت طريق سيارة هنا، عرضت الخط المستقيم':'ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
-  cur={dist,line,dur};saveDraft();{const r=$('trfRow');if(r){r.hidden=!(mode==='car'&&pts.length>1);const a=$('bTraffic');if(a&&pts.length>1)a.href=gmapsDrive()}}
+  cur={dist,line,dur,trf};saveDraft();paintTrf();drawTrf(trf);
   poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':mode==='car'?'#2a6cf0':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='line'?'2 12':null}).addTo(map);
   S('dist',fmtDh(dist));S('sWalk',mode==='car'?fmtT(dur||dist/13.9):fmtT(dist/WALK));
   if(mode==='car'){S('sCam','…');const cs=await camsOnRoute(geo);if(my!==tok)return;
     cur.cams=cs?cs.length:null;cur.camList=cs||null;if(cs){drawCams(cs);S('sCam',String(cs.length))}else S('sCam','—')}}
-function setMode(m){mode=m;const t=$('sWalkL');if(t)t.textContent=m==='car'?'وقت السيارة':'وقت المشي';const cl=$('sCamL');if(cl)cl.parentNode.hidden=m!=='car';const pl=$('sPts');if(pl)pl.parentNode.hidden=m==='car';for(const[k,id]of[['car','mCar'],['walk','mWalk'],['line','mLine']]){const e=$(id);if(e)e.setAttribute('aria-pressed',m===k)}update()}
+function setMode(m){mode=m;const t=$('sWalkL');if(t)t.textContent=m==='car'?'الوقت الحين':'وقت المشي';const cl=$('sCamL');if(cl)cl.parentNode.hidden=m!=='car';const pl=$('sPts');if(pl)pl.parentNode.hidden=m==='car';for(const[k,id]of[['car','mCar'],['walk','mWalk'],['line','mLine']]){const e=$(id);if(e)e.setAttribute('aria-pressed',m===k)}update()}
 function routeTo(a,b,name){pts=[a.slice(),b.slice()];mname=name;setView('measure',false);setMode('walk');map.fitBounds(L.latLngBounds(pts).pad(.3))}
 let mname='';
+
+
+// ---- الزحمة الحية من TomTom (Routing API Orbis v2). المفتاح مقيّد على نطاق fadaa4.com ----
+const TT_KEY='soSzASnO2cc9i8UYPShfzxIztyjCafRX';let trfLayer=null;
+async function ttRoute(p){const loc=p.map(x=>x[0].toFixed(6)+','+x[1].toFixed(6)).join(':');
+  const urls=[`https://api.tomtom.com/maps/orbis/routing/calculateRoute/${loc}/json?apiVersion=2&key=${TT_KEY}&traffic=live&sectionType=traffic&travelMode=car`,
+    `https://api.tomtom.com/routing/1/calculateRoute/${loc}/json?key=${TT_KEY}&traffic=true&travelMode=car&sectionType=traffic`];
+  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt)continue;
+    const geo=[];(rt.legs||[]).forEach(l=>(l.points||[]).forEach(q=>geo.push([q.latitude,q.longitude])));if(geo.length<2)continue;
+    const sm=rt.summary||{},delay=sm.trafficDelayInSeconds||0,tt=sm.travelTimeInSeconds||0;
+    return{dist:sm.lengthInMeters,dur:tt,delay,free:Math.max(0,tt-delay),geo,secs:(rt.sections||[]).filter(x=>String(x.sectionType).toUpperCase()==='TRAFFIC')}}catch(e){}}
+  return null}
+function trfLevel(t){if(!t)return null;const r=t.free?t.delay/t.free:0;
+  if(t.delay<120||r<.08)return{c:'g',t:'الطريق سالك'};if(r<.3)return{c:'y',t:'زحمة خفيفة'};return{c:'r',t:'زحمة شديدة'}}
+function drawTrf(t){if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}if(!t||!t.secs.length)return;trfLayer=L.layerGroup().addTo(map);
+  t.secs.forEach(x=>{const seg=t.geo.slice(x.startPointIndex,(x.endPointIndex||x.startPointIndex)+1);if(seg.length<2)return;const m=+x.magnitudeOfDelay||0;
+    L.polyline(seg,{color:x.simpleCategory==='ROAD_CLOSURE'||m>=4?'#7a0d1c':m>=3?'#e5253a':m>=2?'#f26b1d':'#f5aa28',weight:7,opacity:.95,lineCap:'round',interactive:false}).addTo(trfLayer)})}
+function paintTrf(){const r=$('trfRow');if(!r)return;const car=mode==='car'&&pts.length>1;r.hidden=!car;if(!car)return;
+  const t=cur.trf,lv=trfLevel(t),a=$('bTraffic');if(a)a.href=gmapsDrive();
+  $('trfTxt').innerHTML=t?`<i class="td ${lv.c}"></i><b>${lv.t}</b>${t.delay>=60?'<span style="white-space:nowrap"> +'+fmtT(t.delay)+'</span>':''}<small>بدون زحمة: ${fmtT(t.free)} · بيانات حية</small>`:cur.trfBusy?'جاري جلب الزحمة…':'🚦 الوقت المعروض بدون زحمة.'}
 
 // ---- إدخال «من / إلى» بالاسم (حي، شارع، معلم) ----
 let ends={a:null,b:null},pendB=null,acTok=0,acT=null,revT={};
@@ -918,8 +948,8 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     </div>
     <div class="bigd"><div><div class="n" id="dist">${pts.length>1?fmtDh(d):'—'}</div><div class="sub" id="hint"></div></div>
       <div class="seg" role="group"><button id="mCar" aria-pressed="${mode==='car'}">سيارة</button><button id="mWalk" aria-pressed="${mode==='walk'}">مشي</button><button id="mLine" aria-pressed="${mode==='line'}">خط مستقيم</button></div></div>
-    <div class="stats"><div><b id="sWalk">${pts.length>1?(mode==='car'?fmtT(cur.dur||d/13.9):fmtT(d/WALK)):'—'}</b><span id="sWalkL">${mode==='car'?'وقت السيارة':'وقت المشي'}</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div${mode==='car'?' hidden':''}><b id="sPts">${pts.length}</b><span>نقاط</span></div><div${mode==='car'?'':' hidden'}><b id="sCam">${cur.cams!=null?cur.cams:'—'}</b><span id="sCamL">كاميرات ساهر</span></div></div>
-    <div class="trf"${mode==='car'&&pts.length>1?'':' hidden'} id="trfRow"><span>🚦 الوقت المعروض بدون زحمة.</span><a class="btn" id="bTraffic" target="_blank" rel="noopener" href="${pts.length>1?gmapsDrive():'#'}">شوف الزحمة الحين</a></div>
+    <div class="stats"><div><b id="sWalk">${pts.length>1?(mode==='car'?fmtT(cur.dur||d/13.9):fmtT(d/WALK)):'—'}</b><span id="sWalkL">${mode==='car'?'الوقت الحين':'وقت المشي'}</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div${mode==='car'?' hidden':''}><b id="sPts">${pts.length}</b><span>نقاط</span></div><div${mode==='car'?'':' hidden'}><b id="sCam">${cur.cams!=null?cur.cams:'—'}</b><span id="sCamL">كاميرات ساهر</span></div></div>
+    <div class="trf"${mode==='car'&&pts.length>1?'':' hidden'} id="trfRow"><span id="trfTxt">🚦 الوقت المعروض بدون زحمة.</span><span class="trb"><button class="ib" id="bTrfRe" aria-label="حدّث الزحمة" title="حدّث الزحمة">↻</button><a class="btn" id="bTraffic" target="_blank" rel="noopener" href="${pts.length>1?gmapsDrive():'#'}">خرائط Google</a></span></div>
     <button class="btn drvgo" id="bDrive">🚗 وضع القيادة · السرعة وكاميرات ساهر</button>
     <div class="grid3"><button class="btn" id="bUndo">${ico('undo')}تراجع</button><button class="btn" id="bRev">${ico('swap')}عكس</button><button class="btn danger" id="bClear">${ico('trash')}مسح</button></div>
     <div class="more v">
@@ -929,7 +959,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     </div>
     <button class="btn ghost" id="msMore" style="min-height:40px;font-size:14px;color:var(--mut)">${card.classList.contains('open')?'أقل':'حفظ ومشاركة…'}</button></div>`},
  bind(){S('hint',pts.length===0?'اضغط على الخريطة لنقطة البداية':pts.length===1?'الحين اضغط نقطة الوصول':'اسحب النقطة أو اضغطها لحذفها');
-  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
+  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('bTrfRe').onclick=()=>{update();toast('جاري تحديث الزحمة')};paintTrf();$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
   $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
   $('bClear').onclick=()=>{pts=[];mname='';ends={a:null,b:null};pendB=null;update();LS.del('rafiq.draft');const n=$('mName');if(n)n.value=''};
   $('mName').oninput=e=>{mname=e.target.value;saveDraft()};
