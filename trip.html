@@ -487,9 +487,18 @@ let ends={a:null,b:null},pendB=null,acTok=0,acT=null,revT={};
 const same=(x,y)=>x&&y&&Math.abs(x[0]-y[0])<1e-6&&Math.abs(x[1]-y[1])<1e-6;
 function endName(w){const p=w==='a'?pts[0]:pts.length>1?pts[pts.length-1]:(w==='b'&&pendB?pendB.ll:null);const e=w==='b'&&pts.length<2&&pendB?pendB:ends[w];
   if(!p)return'';return e&&same(e.ll,p)?e.n:'نقطة على الخريطة'}
-async function geoSearch(q){const c=map.getCenter();
-  const j=await(await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=7&accept-language=ar&countrycodes=sa&q=${encodeURIComponent(q)}&viewbox=${c.lng-1.5},${c.lat+1.5},${c.lng+1.5},${c.lat-1.5}`)).json();
-  return j.map(x=>{const p=String(x.display_name).split('،').map(s=>s.trim());return{n:p[0],ll:[+x.lat,+x.lon],d:p.slice(1,3).join('، ')}})}
+async function geoSearch(q){const c=map.getCenter();let out=[];
+  // نرتّب: مدينة/محافظة/قرية ثم حي/شارع/معلم، والمناطق الإدارية الكبيرة (مثل «منطقة الرياض») آخر شي لأن مركزها في البر
+  const pri=x=>{const t=x.type,cl=x.class,r=+x.place_rank||30;
+    if(cl==='place'&&/^(city|town)$/.test(t))return 0;if(cl==='boundary'&&r>=12&&r<=16)return 1;if(cl==='place'&&/^(village|hamlet)$/.test(t))return 2;
+    if(cl==='place'&&/^(suburb|neighbourhood|quarter|city_district)$/.test(t))return 1;if(cl==='boundary'&&r<12)return 9;if(cl==='place'&&/^(state|region|province|county)$/.test(t))return 9;return 3};
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&accept-language=ar&countrycodes=sa&q=${encodeURIComponent(q)}&viewbox=${c.lng-1.5},${c.lat+1.5},${c.lng+1.5},${c.lat-1.5}`);
+    if(r.ok){const j=await r.json();out=j.map((x,i)=>{const p=String(x.display_name).split(/[،,]/).map(s=>s.trim()).filter(Boolean);return{n:x.name||p[0],ll:[+x.lat,+x.lon],d:p.slice(1,3).join('، '),k:pri(x)*20+i}})
+      .sort((a,b)=>a.k-b.k);const good=out.filter(x=>x.k<180);if(good.length)out=good}}catch(e){}
+  if(!out.length){// احتياط: بحث TomTom
+    try{const j=await(await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${TT_KEY}&countrySet=SA&language=ar&limit=7&lat=${c.lat}&lon=${c.lng}`)).json();
+      out=(j.results||[]).map(x=>{const a=x.address||{};return{n:(x.poi&&x.poi.name)||a.municipalitySubdivision||a.municipality||a.streetName||a.freeformAddress||q,ll:[x.position.lat,x.position.lon],d:[a.municipality,a.countrySubdivision].filter(Boolean).join('، ')}})}catch(e){}}
+  return out.slice(0,7)}
 async function revName(w,ll){clearTimeout(revT[w]);revT[w]=setTimeout(async()=>{try{
   const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&accept-language=ar&lat=${ll[0]}&lon=${ll[1]}`)).json();const a=j.address||{};
   const n=[a.road,a.neighbourhood||a.suburb||a.quarter].filter(Boolean).join('، ')||String(j.display_name||'').split('،')[0];
