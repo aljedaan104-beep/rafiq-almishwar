@@ -37,6 +37,42 @@ button,input,textarea{font:inherit;color:inherit}
 .num{font-family:"Readex Pro",Tajawal,sans-serif}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* وضع القيادة */
+.cam{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e5253a;border:2.5px solid #fff;box-shadow:0 2px 8px #0006}
+.cam svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.btn.drvgo{width:100%;background:#1550c8;border-color:#1550c8;color:#fff}
+#drive{position:fixed;z-index:2500;inset-inline:10px;top:max(10px,env(safe-area-inset-top));max-width:520px;margin-inline:auto;padding:12px 14px 12px;border-radius:24px;
+  background:rgba(10,18,32,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;box-shadow:0 14px 40px #0008;border:2px solid transparent;transition:border-color .3s,background .3s}
+#drive[hidden]{display:none}
+#drive.over{border-color:#ff3b4f;background:rgba(70,10,20,.92);animation:dvPulse 1s ease-in-out infinite}
+@keyframes dvPulse{50%{box-shadow:0 0 0 6px #ff3b4f55,0 14px 40px #0008}}
+.dvtop{display:flex;gap:8px;justify-content:space-between}
+.dvb{border:0;border-radius:12px;padding:8px 12px;min-height:40px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.dvmain{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 2px}
+.dvspd b{display:block;font:700 76px/1 "Readex Pro",sans-serif;letter-spacing:-2px}
+.dvspd small{color:#a9b6cc;font-weight:700}
+#drive.over .dvspd b{color:#ff5a6a}
+.dvlim{display:grid;justify-items:center;gap:4px}
+.dvlim small{font-size:12px;color:#a9b6cc;text-align:center;max-width:110px}
+.sign{width:86px;height:86px;border-radius:50%;background:#fff;border:9px solid #e5253a;display:grid;place-items:center;box-shadow:0 4px 14px #0006}
+.sign b{font:800 32px/1 "Readex Pro",sans-serif;color:#111}
+.sign b.q{color:#9aa3b2}
+.dvroad{font-weight:700;color:#cfe0ff;min-height:22px;margin:2px 4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dvcam{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.08)}
+.dvcam small{color:#a9b6cc;font-weight:700}
+.dvcam.on{background:rgba(245,170,40,.18)}
+.dvcam.hot{background:rgba(229,37,58,.32);animation:dvPulse 1s infinite}
+.dvcam .ci{width:44px;height:44px;flex:none;border-radius:50%;background:#e5253a;display:grid;place-items:center;border:3px solid #fff}
+.dvcam .ci svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.dvcam .ct{flex:1;min-width:0}
+.dvcam .ct b{display:block;font:700 30px/1.1 "Readex Pro",sans-serif}
+.dvcam .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
+.dvcam .bar i{display:block;height:100%;background:linear-gradient(90deg,#f5aa28,#ff3b4f);border-radius:6px}
+.dvfoot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.dvfoot span{font-size:11px;color:#8d9ab0;line-height:1.5}
+.dvfoot .dvb{flex:none}
+body.driving #card,body.driving .top,body.driving #res{display:none!important}
 </style>
 </head>
 <body>
@@ -123,6 +159,7 @@ button,input,textarea{font:inherit;color:inherit}
   <button class="fab glass" id="fLoc" aria-label="حدد موقعي بدقة" title="موقعي"><svg class="i"><use href="#i-loc"/></svg></button>
   <button class="fab glass" id="fLay" aria-label="نوع الخريطة" title="نوع الخريطة"><svg class="i"><use href="#i-layers"/></svg></button>
   <button class="fab glass" id="fFit" aria-label="اعرض الكل" title="اعرض الكل"><svg class="i"><use href="#i-fit"/></svg></button>
+  <button class="fab glass" id="fDrive" aria-label="وضع القيادة" title="وضع القيادة: السرعة وكاميرات ساهر"><svg class="i" viewBox="0 0 24 24"><path d="M5 17h14v-4l-2-5H7l-2 5z"/><path d="M5 13h14"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></button>
 </div>
 <div class="lay glass" id="lay" hidden>
   <h3>نوع الخريطة</h3>
@@ -259,6 +296,16 @@ details summary{cursor:pointer;color:var(--mut);font-weight:700;min-height:40px;
 #toast{position:fixed;z-index:3000;inset-inline:16px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);margin:auto;max-width:420px;padding:12px 16px;border-radius:14px;text-align:center;font-weight:700;opacity:0;transform:translateY(-8px);transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:none}
 </style>
+<div id="drive" hidden>
+  <div class="dvtop"><button id="dvEnd" class="dvb">✕ إنهاء</button><button id="dvMute" class="dvb">🔊 الصوت</button><button id="dvMe" class="dvb">◎ موقعي</button></div>
+  <div class="dvmain">
+    <div class="dvspd"><b id="dvSpd">0</b><small>كم/س</small></div>
+    <div class="dvlim"><div class="sign" id="dvLim"><b class="q">؟</b></div><small id="dvLimL">حد السرعة</small></div>
+  </div>
+  <div class="dvroad" id="dvRoad"></div>
+  <div class="dvcam" id="dvCam"></div>
+  <div class="dvfoot"><button id="dvAdd" class="dvb">📷 أضف كاميرا هنا</button><span>البيانات من OpenStreetMap وقد لا تشمل كل الكاميرات. ثبّت الجوال على حامل ولا تلمسه وأنت تسوق.</span></div>
+</div>
 <div id="toast" class="glass" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -328,7 +375,7 @@ function setMyDot(ll,acc){myPos=ll;myAcc=acc;
   if(!meMark){meMark=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),zIndexOffset:900}).addTo(map);accCircle=L.circle(ll,{radius:acc,color:'#2a8cff',weight:1,fillOpacity:.1,interactive:false}).addTo(map);
     meMark.on('click',()=>L.popup().setLatLng(myPos).setContent(`<div class="pop"><b>أنت هنا</b><br>الدقة: ±${Math.round(myAcc)} م</div>`).openOn(map))}
   else{meMark.setLatLng(ll);accCircle.setLatLng(ll).setRadius(acc)}}
-function onPos(p){setMyDot([p.coords.latitude,p.coords.longitude],p.coords.accuracy);
+function onPos(p){if(drv.on)drvPos(p);setMyDot([p.coords.latitude,p.coords.longitude],p.coords.accuracy);
   if(firstFix){firstFix=false;if(!live.dest&&!pts.length)map.setView(myPos,Math.max(map.getZoom(),14))}
   recordTrack();maybeSend();refresh()}
 function startGeo(){if(geoWatch!==null)return;if(!navigator.geolocation)return toast('المتصفح لا يدعم تحديد الموقع');
@@ -376,20 +423,131 @@ async function update(){
   S('hint',pts.length===0?'اضغط على الخريطة لنقطة البداية':pts.length===1?'الحين اضغط نقطة الوصول':'اسحب النقطة أو اضغطها لحذفها');
   if(poly){map.removeLayer(poly);poly=null}
   const line=lineLen(pts);cur={dist:0,line};
-  if(pts.length<2){S('dist','—');S('sWalk','—');S('sLine','—');return}
+  camLayer.clearLayers();if(!drv.on)drv.routeCams=null;
+  if(pts.length<2){S('dist','—');S('sWalk','—');S('sLine','—');S('sCam','—');return}
   S('sLine',fmtD(line));let geo=pts,dist=line;const my=++tok;
-  if(mode==='walk'){S('dist','…');
+  let dur=0;
+  if(mode==='walk'||mode==='car'){S('dist','…');const car=mode==='car';
     try{const c=pts.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';');
-      const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
-      if(j.code!=='Ok'||!j.routes||!j.routes[0])throw 0;dist=j.routes[0].distance;geo=j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
-    }catch(e){if(my!==tok)return;toast('ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
-  cur={dist,line};saveDraft();
-  poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='walk'?null:'2 12'}).addTo(map);
-  S('dist',fmtDh(dist));S('sWalk',fmtT(dist/WALK))}
-function setMode(m){mode=m;for(const[k,id]of[['walk','mWalk'],['line','mLine']]){const e=$(id);if(e)e.setAttribute('aria-pressed',m===k)}update()}
+      const j=await(await fetch(car?`https://routing.openstreetmap.de/routed-car/route/v1/driving/${c}?overview=full&geometries=geojson`:`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
+      if(j.code!=='Ok'||!j.routes||!j.routes[0])throw 0;dist=j.routes[0].distance;dur=j.routes[0].duration;geo=j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
+    }catch(e){if(my!==tok)return;toast(car?'ما لقيت طريق سيارة هنا، عرضت الخط المستقيم':'ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
+  cur={dist,line,dur};saveDraft();
+  poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':mode==='car'?'#2a6cf0':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='line'?'2 12':null}).addTo(map);
+  S('dist',fmtDh(dist));S('sWalk',mode==='car'?fmtT(dur||dist/13.9):fmtT(dist/WALK));
+  if(mode==='car'){S('sCam','…');const cs=await camsOnRoute(geo);if(my!==tok)return;
+    cur.cams=cs?cs.length:null;cur.camList=cs||null;if(cs){drawCams(cs);S('sCam',String(cs.length))}else S('sCam','—')}}
+function setMode(m){mode=m;const t=$('sWalkL');if(t)t.textContent=m==='car'?'وقت السيارة':'وقت المشي';const cl=$('sCamL');if(cl)cl.parentNode.hidden=m!=='car';const pl=$('sPts');if(pl)pl.parentNode.hidden=m==='car';for(const[k,id]of[['car','mCar'],['walk','mWalk'],['line','mLine']]){const e=$(id);if(e)e.setAttribute('aria-pressed',m===k)}update()}
 function routeTo(a,b,name){pts=[a.slice(),b.slice()];mname=name;setView('measure',false);setMode('walk');map.fitBounds(L.latLngBounds(pts).pad(.3))}
 let mname='';
 function saveDraft(){LS.set('rafiq.draft',JSON.stringify({n:mname,m:mode,p:pts.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)])}))}
+
+// ================= السيارة: المسار، حدود السرعة، كاميرات ساهر، وضع القيادة =================
+// البيانات من OpenStreetMap عبر Overpass: الكاميرات (highway=speed_camera) وحدود السرعة (maxspeed).
+// تُكمَّل بكاميرات يضيفها المستخدم بنفسه وتُحفظ في جهازه.
+const camLayer=L.layerGroup().addTo(map);
+const camIcon=L.divIcon({className:'',html:'<div class="cam"><svg viewBox="0 0 24 24"><path d="M3 8h11l2 3h3a2 2 0 0 1 2 2v4H3z"/><circle cx="9" cy="13" r="2.4"/></svg></div>',iconSize:[28,28],iconAnchor:[14,14]});
+const myCams=()=>LSj('rafiq.mycams',[]);
+const toRad=x=>x*Math.PI/180;
+function brg(a,b){const y=Math.sin(toRad(b[1]-a[1]))*Math.cos(toRad(b[0])),x=Math.cos(toRad(a[0]))*Math.sin(toRad(b[0]))-Math.sin(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.cos(toRad(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+const adiff=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+function segDist(p,a,b){// بعد نقطة عن قطعة بالمتر (إسقاط مسطح يكفي للمسافات القصيرة)
+  const k=Math.cos(toRad(p[0]))*111320,m=110540,ax=(a[1]-p[1])*k,ay=(a[0]-p[0])*m,bx=(b[1]-p[1])*k,by=(b[0]-p[0])*m,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+  let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+const parseMax=v=>{const m=String(v||'').match(/\d+/);if(!m)return null;let n=+m[0];if(/mph/i.test(v))n=Math.round(n*1.609);return n>4&&n<200?n:null};
+async function overpass(q){for(const u of OVERPASS){try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(r.ok)return(await r.json()).elements||[]}catch(e){}}return null}
+async function fetchCams(box){// box=[s,w,n,e]
+  const els=await overpass(`[out:json][timeout:25];node["highway"="speed_camera"](${box.map(x=>x.toFixed(4)).join(',')});out 400;`);
+  if(!els)return null;
+  const a=els.map(e=>{const t=e.tags||{};return{id:'o'+e.id,p:[e.lat,e.lon],max:parseMax(t.maxspeed),dir:/^\d+(\.\d+)?$/.test(t.direction||'')?+t.direction:null}});
+  return a.concat(myCams().filter(c=>c.p[0]>=box[0]&&c.p[0]<=box[2]&&c.p[1]>=box[1]&&c.p[1]<=box[3]))}
+function drawCams(list){camLayer.clearLayers();(list||[]).forEach(c=>L.marker(c.p,{icon:camIcon,zIndexOffset:500,interactive:true}).bindTooltip('كاميرا ساهر'+(c.max?' · '+c.max+' كم/س':'')+(c.mine?' (أضفتها أنت)':''),{direction:'top'}).addTo(camLayer))}
+async function camsOnRoute(geo){// الكاميرات القريبة من خط المسار (40 م)
+  if(geo.length<2)return[];let s=90,w=180,n=-90,e=-180;geo.forEach(p=>{s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])});
+  if((n-s)*(e-w)>4)return null;// مسار طويل جداً: نتركها لوضع القيادة
+  const all=await fetchCams([s-.005,w-.005,n+.005,e+.005]);if(!all)return null;
+  return all.filter(c=>{for(let i=1;i<geo.length;i++)if(segDist(c.p,geo[i-1],geo[i])<40)return true;return false})}
+
+// ---------- وضع القيادة ----------
+const drv={on:false,mute:LS.get('rafiq.mute','0')==='1',spd:0,head:null,last:null,cams:[],camBox:null,ways:[],wayBox:null,loadingW:false,loadingC:false,
+  limit:null,road:'',warned:{},overT:0,follow:0,wake:null,ac:null};
+const drvEl=()=>$('drive');
+function beep(kind){if(drv.mute)return;try{drv.ac=drv.ac||new(window.AudioContext||window.webkitAudioContext)();const ac=drv.ac,t=ac.currentTime;
+  const seq=kind==='over'?[[880,0],[880,.22]]:kind==='near'?[[988,0],[1319,.16],[988,.32]]:[[784,0],[1047,.18]];
+  seq.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.2)})}catch(e){}}
+function say(t){if(drv.mute||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=1.02;const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+async function needWays(p){// شبكة الطرق بحدود سرعتها حول السيارة (مربع ~1.6 كم)
+  const b=drv.wayBox;if(b&&p[0]>b[0]+.003&&p[0]<b[2]-.003&&p[1]>b[1]+.003&&p[1]<b[3]-.003)return;
+  if(drv.loadingW)return;drv.loadingW=true;const d=.008,box=[p[0]-d,p[1]-d,p[0]+d,p[1]+d];
+  const els=await overpass(`[out:json][timeout:25];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"](${box.map(x=>x.toFixed(4)).join(',')});out tags geom;`);
+  drv.loadingW=false;if(!els)return;drv.wayBox=box;
+  drv.ways=els.filter(e=>e.geometry&&e.geometry.length>1).map(e=>{const t=e.tags||{};return{g:e.geometry.map(x=>[x.lat,x.lon]),max:parseMax(t['maxspeed:forward']||t.maxspeed),name:t['name:ar']||t.name||t.ref||'',hw:t.highway,ow:t.oneway==='yes'}})}
+async function needCams(p){const b=drv.camBox;if(b&&p[0]>b[0]+.03&&p[0]<b[2]-.03&&p[1]>b[1]+.03&&p[1]<b[3]-.03)return;
+  if(drv.loadingC)return;drv.loadingC=true;const d=.12,box=[p[0]-d,p[1]-d,p[0]+d,p[1]+d];const a=await fetchCams(box);drv.loadingC=false;
+  if(!a)return;drv.camBox=box;drv.cams=a;drawCams(a);paint()}
+function matchRoad(p){let best=null,bs=1e9;
+  for(const w of drv.ways)for(let i=1;i<w.g.length;i++){const d=segDist(p,w.g[i-1],w.g[i]);if(d>40)continue;
+    let sc=d;if(drv.head!=null&&drv.spd>12){const sb=brg(w.g[i-1],w.g[i]),df=adiff(sb,drv.head);sc+=Math.min(df,180-df)/4;if(w.ow&&df>100)sc+=30}
+    if(w.hw==='service')sc+=12;if(sc<bs){bs=sc;best=w}}
+  drv.limit=best?best.max:null;drv.road=best?best.name:''}
+function nextCam(p){let best=null;
+  for(const c of drv.cams){const d=hav(p,c.p);if(d>2500)continue;
+    if(drv.head!=null&&drv.spd>8){if(adiff(brg(p,c.p),drv.head)>(d<120?70:35))continue;if(c.dir!=null&&adiff(c.dir,drv.head)>75&&adiff((c.dir+180)%360,drv.head)>75)continue}
+    if(!best||d<best.d)best={c,d}}
+  return best}
+function drvPos(pos){const c=pos.coords,p=[c.latitude,c.longitude],now=pos.timestamp||Date.now();
+  let v=c.speed!=null&&c.speed>=0&&!isNaN(c.speed)?c.speed*3.6:null;
+  // احتياط إذا الجهاز ما يعطي السرعة: نحسبها من آخر 1-6 ثواني
+  const h=drv.hist=(drv.hist||[]).filter(x=>now-x.t<6000);h.push({p,t:now});
+  const ref=h.find(x=>now-x.t>=1000);
+  if(ref){let len=0;for(let i=h.indexOf(ref)+1;i<h.length;i++)len+=hav(h[i-1].p,h[i].p);if(v==null)v=len/((now-ref.t)/1000)*3.6;
+    if(hav(ref.p,p)>8)drv.head=c.heading!=null&&!isNaN(c.heading)&&c.speed>2?c.heading:brg(ref.p,p)}
+  else if(c.heading!=null&&!isNaN(c.heading)&&c.speed>2)drv.head=c.heading;
+  drv.spd=v==null?drv.spd:(drv.spd*.35+v*.65);if(drv.spd<3)drv.spd=0;
+  needWays(p);needCams(p);matchRoad(p);
+  // كاميرا قادمة
+  const nc=nextCam(p);drv.nc=nc;
+  if(nc){const id=nc.c.id,w=drv.warned[id]||0,d=nc.d;
+    const lim=nc.c.max||drv.limit,limTxt=lim?'، السرعة '+lim:'';
+    if(d<900&&w<1){drv.warned[id]=1;beep('cam');buzz([120,80,120]);say('كاميرا ساهر بعد '+(d>650?'ثمانمية':'خمسمية')+' متر'+limTxt)}
+    else if(d<350&&w<2){drv.warned[id]=2;beep('cam');buzz([150,90,150]);say('كاميرا ساهر بعد ثلاثمية متر'+limTxt)}
+    else if(d<120&&w<3){drv.warned[id]=3;beep('near');buzz([300,100,300]);if(lim&&drv.spd>lim+2)say('خفّف السرعة الحين')}}
+  for(const k in drv.warned){const cm=drv.cams.find(x=>x.id===k);if(!cm||hav(p,cm.p)>1500)delete drv.warned[k]}
+  // تجاوز السرعة
+  const lim=drv.limit;drv.over=!!(lim&&drv.spd>lim+3);
+  if(drv.over&&now-drv.overT>15000){drv.overT=now;beep('over');buzz([200,100,200]);say('انتبه، تجاوزت حد السرعة '+lim)}
+  if(Date.now()>drv.follow)map.setView(p,Math.max(map.getZoom(),16),{animate:true});
+  paint()}
+function paint(){const el=drvEl();if(!el||!drv.on)return;
+  const s=Math.round(drv.spd),lim=drv.limit,nc=drv.nc;
+  el.classList.toggle('over',!!drv.over);
+  $('dvSpd').textContent=s;
+  $('dvLim').innerHTML=lim?`<b>${lim}</b>`:'<b class="q">؟</b>';
+  $('dvLimL').textContent=lim?'حد السرعة':'حد السرعة غير مسجّل';
+  $('dvRoad').textContent=drv.road||(myPos?'':'جاري تحديد موقعك…');
+  const cw=$('dvCam');
+  if(nc){const d=nc.d,pc=Math.max(0,Math.min(100,100-d/900*100));cw.className='dvcam on'+(d<350?' hot':'');
+    cw.innerHTML=`<div class="ci"><svg viewBox="0 0 24 24"><path d="M3 8h11l2 3h3a2 2 0 0 1 2 2v4H3z"/><circle cx="9" cy="13" r="2.4"/></svg></div><div class="ct"><small>كاميرا ساهر قادمة${nc.c.max?' · '+nc.c.max+' كم/س':''}</small><b>${d<1000?Math.round(d/10)*10+' م':(d/1000).toFixed(1)+' كم'}</b><div class="bar"><i style="width:${pc}%"></i></div></div>`}
+  else{cw.className='dvcam';cw.innerHTML=`<div class="ct"><small>${drv.cams.length?'لا توجد كاميرا أمامك قريبة':(drv.camBox?'لا توجد كاميرات مسجّلة حولك':'جاري تحميل الكاميرات…')}</small></div>`}
+  $('dvMute').innerHTML=drv.mute?'🔇 الصوت':'🔊 الصوت'}
+async function driveWake(){try{if(drv.on&&'wakeLock' in navigator&&document.visibilityState==='visible'&&!drv.wake){drv.wake=await navigator.wakeLock.request('screen');drv.wake.addEventListener('release',()=>drv.wake=null)}}catch(e){}}
+document.addEventListener('visibilitychange',driveWake);
+function startDrive(){if(drv.on)return;drv.on=true;drv.warned={};drv.hist=[];drv.spd=0;drv.follow=0;
+  try{drv.ac=drv.ac||new(window.AudioContext||window.webkitAudioContext)();drv.ac.resume()}catch(e){}
+  drvEl().hidden=false;document.body.classList.add('driving');startGeo();driveWake();
+  if(myPos){map.setView(myPos,16);needWays(myPos);needCams(myPos)}
+  beep('cam');say('تم تشغيل وضع القيادة. بنبهك قبل كاميرات ساهر وعند تجاوز السرعة');paint()}
+function stopDrive(){drv.on=false;drvEl().hidden=true;document.body.classList.remove('driving');try{speechSynthesis.cancel()}catch(e){}
+  if(drv.wake){drv.wake.release().catch(()=>{});drv.wake=null}}
+map.on('dragstart',()=>{if(drv.on)drv.follow=Date.now()+10000});
+$('dvEnd').onclick=stopDrive;$('fDrive').onclick=()=>drv.on?stopDrive():startDrive();
+$('dvMute').onclick=()=>{drv.mute=!drv.mute;LS.set('rafiq.mute',drv.mute?'1':'0');if(drv.mute)try{speechSynthesis.cancel()}catch(e){};paint()};
+$('dvMe').onclick=()=>{drv.follow=0;if(myPos)map.setView(myPos,16)};
+$('dvAdd').onclick=()=>{if(!myPos)return toast('ما تحدد موقعك للحين');const b=$('dvAdd');
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{b.dataset.sure='';b.textContent='📷 أضف كاميرا هنا'},4000);return}
+  b.dataset.sure='';b.textContent='📷 أضف كاميرا هنا';const c={id:'m'+Date.now(),p:[+myPos[0].toFixed(6),+myPos[1].toFixed(6)],max:drv.limit||null,dir:drv.spd>8?Math.round(drv.head):null,mine:true};
+  const a=myCams();a.push(c);LS.set('rafiq.mycams',JSON.stringify(a));drv.cams.push(c);drv.warned[c.id]=3;drawCams(drv.cams);toast('أضفت الكاميرا، وبنبهك عندها المرة الجاية');paint()};
 
 // ================= البحث والأسماء =================
 let findMark=null,namesIdx=[];
@@ -457,13 +615,13 @@ function showSavedTrack(r){if(shownTrack)map.removeLayer(shownTrack);
 // ================= المشاركة =================
 const code=()=>'RM1:'+btoa(unescape(encodeURIComponent(JSON.stringify({n:mname,m:mode,p:pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])}))));
 function gmaps(p){const f=x=>x[0].toFixed(5)+','+x[1].toFixed(5);const mid=p.slice(1,-1).slice(0,9).map(f).join('|');return'https://www.google.com/maps/dir/?api=1&origin='+f(p[0])+'&destination='+f(p[p.length-1])+(mid?'&waypoints='+encodeURIComponent(mid):'')+'&travelmode=walking'}
-const routeMsg=()=>{const d=cur.dist||cur.line;return`«${mname||'مشوار'}»\nالمسافة: ${fmtD(d)} · تقريباً ${fmtT(d/WALK)} مشي\n\nافتح المسار في خرائط Google:\n${gmaps(pts)}\n\nرمز المسار لرفيق المشوار:\n${code()}`};
+const routeMsg=()=>{const d=cur.dist||cur.line;return`«${mname||'مشوار'}»\nالمسافة: ${fmtD(d)} · تقريباً ${mode==='car'?fmtT(cur.dur||d/13.9)+' بالسيارة':fmtT(d/WALK)+' مشي'}\n\nافتح المسار في خرائط Google:\n${gmaps(pts)}\n\nرمز المسار لرفيق المشوار:\n${code()}`};
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('تم النسخ')}catch(e){prompt2(t)}}
 function prompt2(t){const ta=document.createElement('textarea');ta.className='in';ta.value=t;ta.readOnly=true;$('cv').prepend(ta);ta.select();toast('انسخ النص من الخانة')}
 async function shareText(title,t){if(navigator.share){try{await navigator.share({title,text:t});return true}catch(e){if(e.name==='AbortError')return false}}copy(t);return true}
 function openWhatsApp(text){if(isPhone)location.href='whatsapp://send?text='+encodeURIComponent(text);else{const w=window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');if(!w)copy(text)}}
 function importCode(s){const m=String(s).match(/RM1:[A-Za-z0-9+/=]+/);if(!m)return false;
-  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[0].slice(4)))));if(!Array.isArray(o.p))throw 0;pts=o.p.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1]));mname=String(o.n||'مسار مشارَك').slice(0,60);mode=o.m==='line'?'line':'walk';setView('measure',false);update();if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(.3));return true}catch(e){return false}}
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[0].slice(4)))));if(!Array.isArray(o.p))throw 0;pts=o.p.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1]));mname=String(o.n||'مسار مشارَك').slice(0,60);mode=o.m==='line'?'line':o.m==='car'?'car':'walk';setView('measure',false);update();if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(.3));return true}catch(e){return false}}
 
 // ================= الرحلة المباشرة =================
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
@@ -714,8 +872,9 @@ back:{html(){const has=track.pts.length>1,st=track.pts[0];
 measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     <div class="thead"><div class="ttl2">قياس المسافة</div><button class="ib" id="msClose" aria-label="إغلاق">${ico('x')}</button></div>
     <div class="bigd"><div><div class="n" id="dist">${pts.length>1?fmtDh(d):'—'}</div><div class="sub" id="hint"></div></div>
-      <div class="seg" role="group"><button id="mWalk" aria-pressed="${mode==='walk'}">مشي</button><button id="mLine" aria-pressed="${mode==='line'}">خط مستقيم</button></div></div>
-    <div class="stats"><div><b id="sWalk">${pts.length>1?fmtT(d/WALK):'—'}</b><span>وقت المشي</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div><b id="sPts">${pts.length}</b><span>نقاط</span></div></div>
+      <div class="seg" role="group"><button id="mCar" aria-pressed="${mode==='car'}">سيارة</button><button id="mWalk" aria-pressed="${mode==='walk'}">مشي</button><button id="mLine" aria-pressed="${mode==='line'}">خط مستقيم</button></div></div>
+    <div class="stats"><div><b id="sWalk">${pts.length>1?(mode==='car'?fmtT(cur.dur||d/13.9):fmtT(d/WALK)):'—'}</b><span id="sWalkL">${mode==='car'?'وقت السيارة':'وقت المشي'}</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div${mode==='car'?' hidden':''}><b id="sPts">${pts.length}</b><span>نقاط</span></div><div${mode==='car'?'':' hidden'}><b id="sCam">${cur.cams!=null?cur.cams:'—'}</b><span id="sCamL">كاميرات ساهر</span></div></div>
+    <button class="btn drvgo" id="bDrive">🚗 وضع القيادة · السرعة وكاميرات ساهر</button>
     <div class="grid3"><button class="btn" id="bUndo">${ico('undo')}تراجع</button><button class="btn" id="bRev">${ico('swap')}عكس</button><button class="btn danger" id="bClear">${ico('trash')}مسح</button></div>
     <div class="more v">
       <input class="in" id="mName" placeholder="اسم المسار" value="${esc(mname)}">
@@ -724,7 +883,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     </div>
     <button class="btn ghost" id="msMore" style="min-height:40px;font-size:14px;color:var(--mut)">${card.classList.contains('open')?'أقل':'حفظ ومشاركة…'}</button></div>`},
  bind(){S('hint',pts.length===0?'اضغط على الخريطة لنقطة البداية':pts.length===1?'الحين اضغط نقطة الوصول':'اسحب النقطة أو اضغطها لحذفها');
-  $('msClose').onclick=goBack;$('mWalk').onclick=()=>setMode('walk');$('mLine').onclick=()=>setMode('line');
+  $('msClose').onclick=goBack;$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
   $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
   $('bClear').onclick=()=>{pts=[];mname='';update();LS.del('rafiq.draft');const n=$('mName');if(n)n.value=''};
   $('mName').oninput=e=>{mname=e.target.value;saveDraft()};
@@ -745,7 +904,7 @@ saved:{html(){const a=loadR();return`<div class="v">
     if(b.dataset.a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}storeR(a.filter(x=>x!==r));render();toast('حذفته');return}
     const p=r.pts.map(x=>[+x[0],+x[1]]).filter(x=>isFinite(x[0])&&isFinite(x[1]));if(p.length<2)return;
     if(r.kind==='track'){showSavedTrack({...r,pts:p});setView(live.joined?'trip':'home',false)}
-    else{pts=p;mname=r.name;mode=r.mode==='line'?'line':'walk';setView('measure',false);update();map.fitBounds(L.latLngBounds(pts).pad(.3))}})}}
+    else{pts=p;mname=r.name;mode=r.mode==='line'?'line':r.mode==='car'?'car':'walk';setView('measure',false);update();map.fitBounds(L.latLngBounds(pts).pad(.3))}})}}
 };
 function render(){const V=VIEWS[view];$('cv').innerHTML=V.html();V.bind&&V.bind()}
 
@@ -772,7 +931,7 @@ if(track.on)startGeo();
       else{$('jName').value=myName();$('joinModal').hidden=false;updateJoinModal()}})()}
   else if(saved&&myName()){(async()=>{if(await openRoom(saved.room,saved.key)){live.title=saved.title||'';live.owner=!!saved.owner;acceptTrip()}})()}
   else if(location.hash.includes('RM1:'))importCode(decodeURIComponent(location.hash));
-  else{const d=LSj('rafiq.draft',null);if(d&&Array.isArray(d.p)&&d.p.length>1){pts=d.p.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1]));mname=String(d.n||'').slice(0,60);mode=d.m==='line'?'line':'walk';update()}}}
+  else{const d=LSj('rafiq.draft',null);if(d&&Array.isArray(d.p)&&d.p.length>1){pts=d.p.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1]));mname=String(d.n||'').slice(0,60);mode=d.m==='line'?'line':d.m==='car'?'car':'walk';update()}}}
 setInterval(()=>{if(!$('joinModal').hidden)updateJoinModal()},2000);
 }
 </script>
