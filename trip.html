@@ -102,6 +102,69 @@ body.driving #card,body.driving .top,body.driving #res{display:none!important}
 .rtn{text-align:end;flex:none}
 .rtn b{display:block;font:700 16px "Readex Pro",sans-serif}
 .rtn small{color:var(--mut);font-size:12px;white-space:nowrap}
+
+/* رسم المسار */
+path.rdraw{stroke-dasharray:1;stroke-dashoffset:1;animation:rdraw 1.1s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes rdraw{to{stroke-dashoffset:0}}
+.pcar{font-size:28px;line-height:34px;text-align:center;filter:drop-shadow(0 3px 4px #0007)}
+.jrow[hidden]{display:none}
+.btn.jgo{background:linear-gradient(135deg,#0d2a5c,#1d4f91);color:#ffd98a;border-color:transparent}
+/* بطاقة المشوار */
+#jc{position:fixed;inset:0;z-index:3500;background:rgba(8,12,20,.0);display:grid;align-items:end;justify-items:center;transition:background .25s}
+#jc[hidden]{display:none}
+#jc.on{background:rgba(8,12,20,.55)}
+.jcard{position:relative;width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--solid);color:var(--ink);border-radius:26px 26px 0 0;padding:12px 14px 18px;transform:translateY(40px);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s;box-shadow:0 -10px 40px #0006}
+#jc.on .jcard{transform:none;opacity:1}
+@media(min-width:700px){#jc{align-items:center}.jcard{border-radius:26px}}
+.jx{position:absolute;top:18px;inset-inline-end:22px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer}
+.jhero{position:relative;overflow:hidden;border-radius:20px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 120% at 85% 0%,#2c6cc0 0,#123a7a 45%,#0a1f45 100%)}
+.jsky i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:tw 2.6s ease-in-out infinite}
+.jsky i:nth-child(1){top:18%;left:12%}.jsky i:nth-child(2){top:30%;left:40%;animation-delay:.6s}.jsky i:nth-child(3){top:12%;left:66%;animation-delay:1.2s}.jsky i:nth-child(4){top:52%;left:22%;animation-delay:1.8s}.jsky i:nth-child(5){top:44%;left:58%;animation-delay:.9s}
+@keyframes tw{50%{opacity:.15;transform:scale(.6)}}
+.jft{position:relative;display:flex;align-items:center;gap:10px;font:700 18px "Readex Pro",sans-serif;padding-inline-end:40px}
+.jft span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jft svg{flex:1;min-width:30px;max-width:90px;height:12px;transform:scaleX(-1)}
+.jft path{fill:none;stroke:#ffd98a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:4 4;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-8}}
+.jeta{position:relative;margin-top:12px}
+.jeta small{display:block;color:#b9cdee;font-size:13px}
+.jeta b{font:800 44px/1.1 "Readex Pro",sans-serif;color:#ffd98a;letter-spacing:-.5px}
+.jeta em{font-style:normal;color:#ffd98a;font-weight:700;margin-inline-start:6px}
+.jmeta{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.jmeta span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
+.jdep{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 2px 4px;font-size:14px;font-weight:700;color:var(--mut)}
+.jdep button{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.jdep button.on{background:#123a7a;color:#ffd98a;border-color:#123a7a}
+.jdep input{border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--chip);font:inherit;color:inherit}
+.jdep input[hidden]{display:none}
+.jsec{margin-top:14px}
+.jsec h4{margin:0 0 8px;font:700 16px "Readex Pro",sans-serif}
+.jline{position:relative;list-style:none;margin:0;padding:0 0 0 0;padding-inline-start:26px}
+.jline::before{content:"";position:absolute;inset-inline-start:9px;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(#0f9f86,#2a6cf0 50%,#e8622a)}
+.jline li{position:relative;display:flex;gap:10px;padding:5px 0}
+.jline li>i{position:absolute;inset-inline-start:-22px;top:11px;width:11px;height:11px;border-radius:50%;background:var(--solid);border:3px solid #2a6cf0}
+.jline li.a>i{border-color:#0f9f86;background:#0f9f86}.jline li.b>i{border-color:#e8622a;background:#e8622a}
+.jline li.rest>i{border-color:#c9a43a;background:#ffd98a;width:13px;height:13px;inset-inline-start:-23px}
+.jline b{font-size:15px}.jline small{display:block;color:var(--mut);font-size:12.5px}
+.jline em{font-style:normal;margin-inline-start:8px;font-size:12px;font-weight:700;color:#9a6f00;background:#fff3cf;padding:1px 8px;border-radius:999px}
+.jcar{position:absolute;inset-inline-start:-1px;top:0;font-size:20px;animation:drive 6s ease-in-out infinite;filter:drop-shadow(0 2px 3px #0005)}
+@keyframes drive{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:calc(100% - 26px);opacity:0}}
+.jnote{margin:6px 0 0;font-size:12.5px;color:var(--mut)}
+.jfuel{display:grid;gap:8px}
+.jfuel label{font-size:13.5px;color:var(--mut);font-weight:700}
+.jfuel input[type=range]{width:100%;accent-color:#2a6cf0}
+.jcost{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;margin-top:10px}
+.jcost div{background:var(--chip);border-radius:14px;padding:8px 10px;text-align:center}
+.jcost div.big{background:#123a7a;color:#fff}
+.jcost b{display:block;font:800 22px "Readex Pro",sans-serif}.jcost div.big b{color:#ffd98a;font-size:28px}
+.jcost small{font-size:12px;color:var(--mut)}.jcost div.big small{color:#b9cdee}
+.jppl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;color:var(--mut)}
+.jppl button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:18px;cursor:pointer;color:var(--ink)}
+.jppl b{min-width:18px;text-align:center;color:var(--ink);font-size:16px}
+.jppl .per{margin-inline-start:auto;color:#15804f}
+.jact{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){path.rdraw,.jcar,.jsky i,.jft path{animation:none!important}path.rdraw{stroke-dashoffset:0}}
+body.playing #card,body.playing .fabs{opacity:0;pointer-events:none;transition:opacity .3s}
 </style>
 </head>
 <body>
@@ -325,6 +388,7 @@ details summary{cursor:pointer;color:var(--mut);font-weight:700;min-height:40px;
 #toast{position:fixed;z-index:3000;inset-inline:16px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);margin:auto;max-width:420px;padding:12px 16px;border-radius:14px;text-align:center;font-weight:700;opacity:0;transform:translateY(-8px);transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:none}
 </style>
+<div id="jc" hidden><div class="jcard" role="dialog" aria-label="بطاقة المشوار"><button class="jx" id="jcX" aria-label="إغلاق">✕</button><div id="jcIn"></div></div></div>
 <div id="drive" hidden>
   <div class="dvtop"><button id="dvEnd" class="dvb">✕ إنهاء</button><button id="dvMute" class="dvb">🔊 الصوت</button><button id="dvMe" class="dvb">◎ موقعي</button></div>
   <div class="dvmain">
@@ -475,11 +539,11 @@ const altLayer=L.layerGroup().addTo(map);
 async function selRoute(i,my){const r=cur.routes[i];if(!r)return;cur.sel=i;cur.dist=r.dist;cur.dur=r.dur;cur.trf=r.live?r:null;cur.trfBusy=false;saveDraft();
   if(poly){map.removeLayer(poly);poly=null}altLayer.clearLayers();
   cur.routes.forEach((o,j)=>{if(j===i)return;L.polyline(o.geo,{color:'#7d8aa3',weight:6,opacity:.75,lineCap:'round'}).on('click',ev=>{L.DomEvent.stopPropagation(ev);selRoute(j,tok)}).addTo(altLayer)});
-  poly=L.polyline(r.geo,{color:'#2a6cf0',weight:7,opacity:.95,lineCap:'round'}).addTo(map);drawTrf(cur.trf);
+  poly=L.polyline(r.geo,{color:'#2a6cf0',weight:7,opacity:.95,lineCap:'round'}).addTo(map);{const pe=poly.getElement&&poly.getElement();if(pe){pe.setAttribute('pathLength','1');pe.classList.remove('rdraw');void pe.getBBox;pe.classList.add('rdraw')}}drawTrf(cur.trf);
   S('dist',fmtDh(r.dist));S('sWalk',fmtT(r.dur||r.dist/13.9));paintTrf();paintRoutes();
   camLayer.clearLayers();S('sCam','…');const cs=await camsOnRoute(r.geo);if(my!==tok||cur.sel!==i)return;
   cur.cams=cs?cs.length:null;cur.camList=cs||null;if(cs){drawCams(cs);S('sCam',String(cs.length))}else S('sCam','—')}
-function paintRoutes(){const el=$('rtList');if(!el)return;const rs=mode==='car'&&cur.routes||[];el.hidden=rs.length<2;if(rs.length<2){el.innerHTML='';return}
+function paintRoutes(){{const jr=$('jRow');if(jr)jr.hidden=!(mode==='car'&&cur.routes&&cur.routes.length)}const el=$('rtList');if(!el)return;const rs=mode==='car'&&cur.routes||[];el.hidden=rs.length<2;if(rs.length<2){el.innerHTML='';return}
   const fast=Math.min(...rs.map(r=>r.dur||1e9)),short=Math.min(...rs.map(r=>r.dist));
   el.innerHTML='<div class="rth">'+rs.length+' مسارات متاحة · اختر واحد</div>'+rs.map((r,i)=>{const lv=r.live?trfLevel(r):null,tags=[];
     if(r.dur===fast)tags.push('الأسرع');if(r.dist===short&&r.dur!==fast)tags.push('الأقصر');
@@ -524,6 +588,74 @@ function drawTrf(t){if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}if(!t||
 function paintTrf(){const r=$('trfRow');if(!r)return;const car=mode==='car'&&pts.length>1;r.hidden=!car;if(!car)return;
   const t=cur.trf,lv=trfLevel(t),a=$('bTraffic');if(a)a.href=gmapsDrive();
   $('trfTxt').innerHTML=t?`<i class="td ${lv.c}"></i><b>${lv.t}</b>${t.delay>=60?'<span style="white-space:nowrap"> +'+fmtT(t.delay)+'</span>':''}<small>بدون زحمة: ${fmtT(t.free)} · بيانات حية</small>`:cur.trfBusy?'جاري جلب الزحمة…':'🚦 الوقت المعروض بدون زحمة.'}
+
+// ================= بطاقة المشوار: وقت الوصول، محطات الطريق، الاستراحات، تكلفة الوقود =================
+const FUEL={'91':2.18,'95':2.33};// أسعار أرامكو للتر (ديسمبر 2026)
+const jc={dep:0,fuel:LS.get('rafiq.fuel','91'),cons:+LS.get('rafiq.cons','10')||10,ppl:1,stations:null,tok:0};
+const clock=t=>new Date(t).toLocaleTimeString('ar-SA',{hour:'numeric',minute:'2-digit'});
+const dayOf=t=>{const a=new Date(),b=new Date(t);a.setHours(0,0,0,0);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);return d===0?'':d===1?' (بكرة)':' (بعد '+d+' أيام)'};
+function jRoute(){return mode==='car'&&cur.routes?cur.routes[cur.sel||0]:null}
+async function jStations(r,my){// مدن على امتداد الطريق، كل ~60 كم
+  const n=Math.max(4,Math.min(12,Math.round(r.dist/60000))),fr=[];for(let i=1;i<n;i++)fr.push(i/n);
+  const ps=alongPts(r.geo,fr),a=await townAt(pts[0]),b=await townAt(pts[pts.length-1]),out=[];
+  for(let i=0;i<ps.length;i++){const nm=await townAt(ps[i]);if(my!==jc.tok)return null;if(nm&&nm!==a&&nm!==b&&!out.some(x=>x.n===nm))out.push({n:nm,f:fr[i]})}
+  return{a:a||endName('a')||'البداية',b:b||endName('b')||'الوجهة',list:out}}
+function jDur(r){return jc.dep?(r.free||r.dur):r.dur}// للانطلاق لاحقاً نحسب بدون زحمة الحين
+function jHtml(){const r=jRoute();if(!r)return'';const t0=jc.dep||Date.now(),D=jDur(r),arr=t0+D*1000,st=jc.stations;
+  const lit=r.dist/100000*jc.cons,cost=lit*FUEL[jc.fuel],per=cost/jc.ppl,lv=r.live&&!jc.dep?trfLevel(r):null;
+  const rests=[];if(D>9000&&st){for(let k=1;k*7200<D-1800;k++){const f=k*7200/D;let best=null;st.list.forEach(x=>{if(!best||Math.abs(x.f-f)<Math.abs(best.f-f))best=x});rests.push(best&&Math.abs(best.f-f)<.12?best.n:Math.round(r.dist*f/1000)+' كم')}}
+  const stops=st?[{n:st.a,f:0,s:'a'},...st.list,{n:st.b,f:1,s:'b'}]:null;
+  return`<div class="jhero">
+      <div class="jsky"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="jft"><span>${esc(stops?stops[0].n:endName('a'))}</span><svg viewBox="0 0 60 12"><path d="M2 6h52M48 1l6 5-6 5"/></svg><span>${esc(stops?stops[stops.length-1].n:endName('b'))}</span></div>
+      <div class="jeta"><small>${jc.dep?'لو طلعت الساعة '+clock(t0)+dayOf(t0):'لو طلعت الحين'} توصل الساعة</small><b>${clock(arr)}</b><em>${dayOf(arr)}</em></div>
+      <div class="jmeta"><span>${fmtT(D)}</span><span>${fmtD(r.dist)}</span>${lv?`<span><i class="td ${lv.c}"></i> ${lv.t}</span>`:jc.dep?'<span>تقدير بدون زحمة</span>':''}</div>
+    </div>
+    <div class="jdep" role="group" aria-label="وقت الانطلاق"><span>متى بتطلع؟</span>
+      ${[['0','الحين'],['3600000','بعد ساعة'],['fajr','الفجر'],['custom','وقت آخر']].map(([v,l])=>`<button data-d="${v}" class="${(v==='0'&&!jc.dep)||(v==='custom'&&jc.dep)?'on':''}">${l}</button>`).join('')}
+      <input type="time" id="jTime" ${jc.dep?'':'hidden'} value="${jc.dep?new Date(jc.dep).toTimeString().slice(0,5):''}"></div>
+    <div class="jsec"><h4>محطات الطريق</h4>${stops?`<ol class="jline">${stops.map(x=>{const t=t0+D*1000*x.f,rest=rests.includes(x.n);
+        return`<li class="${x.s||''}${rest?' rest':''}"><i></i><div><b>${esc(x.n)}</b>${rest?'<em>☕ استراحة مقترحة</em>':''}<small>${x.f?Math.round(r.dist*x.f/1000)+' كم · ':''}${clock(t)}</small></div></li>`}).join('')}<span class="jcar" aria-hidden="true">🚙</span></ol>
+        ${rests.some(x=>/ كم$/.test(x))?`<p class="jnote">☕ خذ استراحة تقريباً عند الكيلو ${rests.filter(x=>/ كم$/.test(x)).map(x=>x.replace(' كم','')).join(' ثم ')}</p>`:''}`:'<p class="jnote">جاري تجهيز المحطات…</p>'}</div>
+    <div class="jsec"><h4>تكلفة الوقود</h4>
+      <div class="jfuel"><div class="seg">${['91','95'].map(f=>`<button data-f="${f}" aria-pressed="${jc.fuel===f}">بنزين ${f}</button>`).join('')}</div>
+        <label>استهلاك سيارتك <b id="jConsV">${jc.cons}</b> لتر/100 كم<input type="range" id="jCons" min="5" max="20" step="0.5" value="${jc.cons}"></label></div>
+      <div class="jcost"><div><b>${Math.round(lit)}</b><small>لتر تقريباً</small></div><div class="big"><b>${cost.toFixed(0)}</b><small>ريال ذهاب</small></div><div><b>${(cost*2).toFixed(0)}</b><small>ريال ذهاب وعودة</small></div></div>
+      <div class="jppl"><span>كم شخص معك؟</span><button data-p="-1">−</button><b>${jc.ppl}</b><button data-p="1">+</button><span class="per">${jc.ppl>1?'نصيب الشخص '+per.toFixed(0)+' ريال':''}</span></div>
+      <p class="jnote">بأسعار أرامكو الحالية: 91 بـ 2.18 ريال و95 بـ 2.33 ريال للتر.</p></div>
+    <div class="jact"><button class="btn pri" id="jPlay">▶ شاهد المشوار</button><button class="btn" id="jShare">مشاركة</button><button class="btn" id="jWa">واتساب</button></div>`}
+function jText(){const r=jRoute(),st=jc.stations,t0=jc.dep||Date.now(),D=jDur(r);const via=st&&st.list.length?'\nعبر: '+st.list.map(x=>x.n).join(' ← '):'';
+  return`🚙 مشوار ${st?st.a:endName('a')} ← ${st?st.b:endName('b')}\nالمسافة: ${fmtD(r.dist)} · المدة: ${fmtT(D)}\nالانطلاق: ${clock(t0)}${dayOf(t0)} · الوصول: ${clock(t0+D*1000)}${dayOf(t0+D*1000)}${via}\nالوقود تقريباً: ${(r.dist/100000*jc.cons*FUEL[jc.fuel]).toFixed(0)} ريال (بنزين ${jc.fuel})\n\nالمسار في خرائط Google:\n${gmapsDrive()}`}
+function jPaint(){const el=$('jcIn');if(!el)return;el.innerHTML=jHtml();jBind()}
+function jBind(){const el=$('jcIn');
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const v=b.dataset.d;
+    if(v==='custom'){const t=new Date(Date.now()+7200000);t.setMinutes(0,0,0);jc.dep=+t}
+    else if(v==='fajr'){const t=new Date();t.setHours(5,0,0,0);if(+t<Date.now())t.setDate(t.getDate()+1);jc.dep=+t}
+    else jc.dep=v==='0'?0:Date.now()+(+v);jPaint();if(v==='custom'){const i=$('jTime');i&&i.focus()}});
+  const ti=$('jTime');if(ti)ti.onchange=()=>{const[h,m]=ti.value.split(':').map(Number);if(isNaN(h))return;const t=new Date();t.setHours(h,m,0,0);if(+t<Date.now()-60000)t.setDate(t.getDate()+1);jc.dep=+t;jPaint()};
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{jc.fuel=b.dataset.f;LS.set('rafiq.fuel',jc.fuel);jPaint()});
+  const c=$('jCons');if(c){c.oninput=()=>{jc.cons=+c.value;$('jConsV').textContent=jc.cons};c.onchange=()=>{LS.set('rafiq.cons',String(jc.cons));jPaint()}}
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{jc.ppl=Math.max(1,Math.min(8,jc.ppl+(+b.dataset.p)));jPaint()});
+  $('jPlay').onclick=()=>{jClose();playRoute()};$('jShare').onclick=()=>shareText('بطاقة المشوار',jText());$('jWa').onclick=()=>openWhatsApp(jText())}
+async function jOpen(){const r=jRoute();if(!r)return toast('اختر نقطتين بالسيارة أول');const my=++jc.tok;jc.stations=null;
+  $('jc').hidden=false;requestAnimationFrame(()=>$('jc').classList.add('on'));jPaint();
+  const st=await jStations(r,my);if(my!==jc.tok||!st)return;jc.stations=st;jPaint()}
+function jClose(){const e=$('jc');e.classList.remove('on');setTimeout(()=>e.hidden=true,260);jc.tok++}
+$('jcX').onclick=jClose;$('jc').addEventListener('click',e=>{if(e.target.id==='jc')jClose()});
+// ▶ سيارة صغيرة تمشي على المسار
+let playing=null;
+function playRoute(){const r=jRoute();if(!r||r.geo.length<2)return;if(playing)cancelAnimationFrame(playing.raf),playing.clean();
+  const g=r.geo,c=[0];for(let i=1;i<g.length;i++)c.push(c[i-1]+hav(g[i-1],g[i]));const T=c[c.length-1];
+  document.body.classList.add('playing');map.invalidateSize();map.fitBounds(L.latLngBounds(g).pad(.15));
+  const trail=L.polyline([g[0]],{color:'#ffd166',weight:9,opacity:.95,lineCap:'round'}).addTo(map);
+  const car=L.marker(g[0],{icon:L.divIcon({className:'',html:'<div class="pcar">🚙</div>',iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:2000}).addTo(map);
+  const ms=Math.min(9000,Math.max(4500,T/120)),t0=performance.now();let k=1;
+  const clean=()=>{map.removeLayer(car);setTimeout(()=>{map.removeLayer(trail);document.body.classList.remove('playing')},1400)};
+  const step=now=>{const f=Math.min(1,(now-t0)/ms),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,d=T*e;
+    while(k<c.length-1&&c[k]<d)k++;const a=g[k-1],b=g[k],s=(d-c[k-1])/Math.max(1e-6,c[k]-c[k-1]),p=[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s];
+    car.setLatLng(p);trail.setLatLngs(g.slice(0,k).concat([p]));
+    if(f<1)playing.raf=requestAnimationFrame(step);else{playing=null;clean();toast('وصلت 🎉 '+fmtD(r.dist)+' في '+fmtT(r.dur))}};
+  playing={raf:requestAnimationFrame(step),clean}}
 
 // ---- إدخال «من / إلى» بالاسم (حي، شارع، معلم) ----
 let ends={a:null,b:null},pendB=null,acTok=0,acT=null,revT={};
@@ -1003,6 +1135,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     <div class="stats"><div><b id="sWalk">${pts.length>1?(mode==='car'?fmtT(cur.dur||d/13.9):fmtT(d/WALK)):'—'}</b><span id="sWalkL">${mode==='car'?'الوقت الحين':'وقت المشي'}</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div${mode==='car'?' hidden':''}><b id="sPts">${pts.length}</b><span>نقاط</span></div><div${mode==='car'?'':' hidden'}><b id="sCam">${cur.cams!=null?cur.cams:'—'}</b><span id="sCamL">كاميرات ساهر</span></div></div>
     <div class="trf"${mode==='car'&&pts.length>1?'':' hidden'} id="trfRow"><span id="trfTxt">🚦 الوقت المعروض بدون زحمة.</span><span class="trb"><button class="ib" id="bTrfRe" aria-label="حدّث الزحمة" title="حدّث الزحمة">↻</button><a class="btn" id="bTraffic" target="_blank" rel="noopener" href="${pts.length>1?gmapsDrive():'#'}">خرائط Google</a></span></div>
     <div class="rts" id="rtList" hidden></div>
+    <div class="grid2 jrow" id="jRow"${mode==='car'&&pts.length>1?'':' hidden'}><button class="btn jgo" id="bJourney">✨ بطاقة المشوار</button><button class="btn" id="bPlay">▶ شاهد المشوار</button></div>
     <button class="btn drvgo" id="bDrive">🚗 وضع القيادة · السرعة وكاميرات ساهر</button>
     <div class="grid3"><button class="btn" id="bUndo">${ico('undo')}تراجع</button><button class="btn" id="bRev">${ico('swap')}عكس</button><button class="btn danger" id="bClear">${ico('trash')}مسح</button></div>
     <div class="more v">
@@ -1012,7 +1145,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     </div>
     <button class="btn ghost" id="msMore" style="min-height:40px;font-size:14px;color:var(--mut)">${card.classList.contains('open')?'أقل':'حفظ ومشاركة…'}</button></div>`},
  bind(){S('hint',pts.length===0?'اضغط على الخريطة لنقطة البداية':pts.length===1?'الحين اضغط نقطة الوصول':'اسحب النقطة أو اضغطها لحذفها');
-  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('bTrfRe').onclick=()=>{update();toast('جاري تحديث الزحمة')};paintTrf();paintRoutes();$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
+  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('bJourney').onclick=jOpen;$('bPlay').onclick=playRoute;$('bTrfRe').onclick=()=>{update();toast('جاري تحديث الزحمة')};paintTrf();paintRoutes();$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
   $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
   $('bClear').onclick=()=>{pts=[];mname='';ends={a:null,b:null};pendB=null;update();LS.del('rafiq.draft');const n=$('mName');if(n)n.value=''};
   $('mName').oninput=e=>{mname=e.target.value;saveDraft()};
