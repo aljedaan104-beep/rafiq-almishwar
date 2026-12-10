@@ -91,6 +91,17 @@ body.driving #card,body.driving .top,body.driving #res{display:none!important}
 .td{width:11px;height:11px;border-radius:50%;display:inline-block}.td.g{background:#1fae5b}.td.y{background:#f5aa28}.td.r{background:#e5253a;box-shadow:0 0 0 4px #e5253a33}
 .trb{display:flex;gap:6px;align-items:center;flex:none}
 .trb .ib{width:40px;height:40px;font-size:20px}
+
+.rts{display:grid;gap:6px}
+.rts[hidden]{display:none}
+.rth{font-size:13px;font-weight:700;color:var(--mut)}
+.rt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:start;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--solid);cursor:pointer}
+.rt.on{border-color:#2a6cf0;box-shadow:0 0 0 3px #2a6cf022}
+.rtv{font-weight:700;font-size:14px;min-width:0}
+.rtv em{font-style:normal;font-size:11.5px;font-weight:700;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#e6f6ec;color:#15804f;white-space:nowrap}
+.rtn{text-align:end;flex:none}
+.rtn b{display:block;font:700 16px "Readex Pro",sans-serif}
+.rtn small{color:var(--mut);font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -445,19 +456,36 @@ async function update(){
   if(pts.length<2){if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}S('dist','—');S('sWalk','—');S('sLine','—');S('sCam','—');paintTrf();return}
   S('sLine',fmtD(line));let geo=pts,dist=line;const my=++tok;
   let dur=0;
-  let trf=null;if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}
-  if(mode==='car'){S('dist','…');cur.trfBusy=true;cur.trf=null;paintTrf();trf=await ttRoute(pts);if(my!==tok)return;cur.trfBusy=false;
-    if(trf){dist=trf.dist;dur=trf.dur;geo=trf.geo}}
-  if((mode==='walk'||mode==='car')&&!trf){S('dist','…');const car=mode==='car';
+  if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}altLayer.clearLayers();
+  if(mode==='car'){S('dist','…');cur={dist:0,line,trfBusy:true,routes:null};paintTrf();paintRoutes();
+    let rs=await ttRoutes(pts);if(my!==tok)return;
+    if(!rs){rs=await osrmCar(pts);if(my!==tok)return}
+    if(!rs||!rs.length){toast('ما لقيت طريق سيارة هنا، عرضت الخط المستقيم');rs=[{dist:line,dur:0,geo:pts,secs:[],live:false}]}
+    cur={dist:0,line,routes:rs,sel:0};await selRoute(0,my);if(rs.length>1)nameRoutes(rs,my);return}
+  cur={dist:0,line};paintRoutes();
+  if(mode==='walk'){S('dist','…');
     try{const c=pts.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';');
-      const j=await(await fetch(car?`https://routing.openstreetmap.de/routed-car/route/v1/driving/${c}?overview=full&geometries=geojson`:`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
+      const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${c}?overview=full&geometries=geojson`)).json();if(my!==tok)return;
       if(j.code!=='Ok'||!j.routes||!j.routes[0])throw 0;dist=j.routes[0].distance;dur=j.routes[0].duration;geo=j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
-    }catch(e){if(my!==tok)return;toast(car?'ما لقيت طريق سيارة هنا، عرضت الخط المستقيم':'ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
-  cur={dist,line,dur,trf};saveDraft();paintTrf();drawTrf(trf);
-  poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':mode==='car'?'#2a6cf0':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='line'?'2 12':null}).addTo(map);
-  S('dist',fmtDh(dist));S('sWalk',mode==='car'?fmtT(dur||dist/13.9):fmtT(dist/WALK));
-  if(mode==='car'){S('sCam','…');const cs=await camsOnRoute(geo);if(my!==tok)return;
-    cur.cams=cs?cs.length:null;cur.camList=cs||null;if(cs){drawCams(cs);S('sCam',String(cs.length))}else S('sCam','—')}}
+    }catch(e){if(my!==tok)return;toast('ما فيه طريق مشي معروف هنا، عرضت الخط المستقيم')}}
+  cur={dist,line,dur};saveDraft();paintTrf();
+  poly=L.polyline(geo,{color:mode==='walk'?'#0f9f86':'#e8622a',weight:6,opacity:.9,lineCap:'round',dashArray:mode==='line'?'2 12':null}).addTo(map);
+  S('dist',fmtDh(dist));S('sWalk',fmtT(dist/WALK))}
+const altLayer=L.layerGroup().addTo(map);
+async function selRoute(i,my){const r=cur.routes[i];if(!r)return;cur.sel=i;cur.dist=r.dist;cur.dur=r.dur;cur.trf=r.live?r:null;cur.trfBusy=false;saveDraft();
+  if(poly){map.removeLayer(poly);poly=null}altLayer.clearLayers();
+  cur.routes.forEach((o,j)=>{if(j===i)return;L.polyline(o.geo,{color:'#7d8aa3',weight:6,opacity:.75,lineCap:'round'}).on('click',ev=>{L.DomEvent.stopPropagation(ev);selRoute(j,tok)}).addTo(altLayer)});
+  poly=L.polyline(r.geo,{color:'#2a6cf0',weight:7,opacity:.95,lineCap:'round'}).addTo(map);drawTrf(cur.trf);
+  S('dist',fmtDh(r.dist));S('sWalk',fmtT(r.dur||r.dist/13.9));paintTrf();paintRoutes();
+  camLayer.clearLayers();S('sCam','…');const cs=await camsOnRoute(r.geo);if(my!==tok||cur.sel!==i)return;
+  cur.cams=cs?cs.length:null;cur.camList=cs||null;if(cs){drawCams(cs);S('sCam',String(cs.length))}else S('sCam','—')}
+function paintRoutes(){const el=$('rtList');if(!el)return;const rs=mode==='car'&&cur.routes||[];el.hidden=rs.length<2;if(rs.length<2){el.innerHTML='';return}
+  const fast=Math.min(...rs.map(r=>r.dur||1e9)),short=Math.min(...rs.map(r=>r.dist));
+  el.innerHTML='<div class="rth">'+rs.length+' مسارات متاحة · اختر واحد</div>'+rs.map((r,i)=>{const lv=r.live?trfLevel(r):null,tags=[];
+    if(r.dur===fast)tags.push('الأسرع');if(r.dist===short&&r.dur!==fast)tags.push('الأقصر');
+    return`<button type="button" class="rt${i===cur.sel?' on':''}" data-i="${i}"><span class="rtv">${r.via?(r.via.length?'عبر '+esc(r.via.join('، ')):'طريق مباشر'):'…'}${tags.map(t=>`<em>${t}</em>`).join('')}</span>
+      <span class="rtn"><b>${fmtT(r.dur||r.dist/13.9)}</b><small>${fmtD(r.dist)}${lv?` · <i class="td ${lv.c}"></i>${r.delay>=60?' +'+fmtT(r.delay):''}`:''}</small></span></button>`}).join('');
+  el.querySelectorAll('.rt').forEach(b=>b.onclick=()=>{selRoute(+b.dataset.i,tok);const r=cur.routes[+b.dataset.i];map.fitBounds(L.latLngBounds(r.geo).pad(.15))})}
 function setMode(m){mode=m;const t=$('sWalkL');if(t)t.textContent=m==='car'?'الوقت الحين':'وقت المشي';const cl=$('sCamL');if(cl)cl.parentNode.hidden=m!=='car';const pl=$('sPts');if(pl)pl.parentNode.hidden=m==='car';for(const[k,id]of[['car','mCar'],['walk','mWalk'],['line','mLine']]){const e=$(id);if(e)e.setAttribute('aria-pressed',m===k)}update()}
 function routeTo(a,b,name){pts=[a.slice(),b.slice()];mname=name;setView('measure',false);setMode('walk');map.fitBounds(L.latLngBounds(pts).pad(.3))}
 let mname='';
@@ -465,14 +493,29 @@ let mname='';
 
 // ---- الزحمة الحية من TomTom (Routing API Orbis v2). المفتاح مقيّد على نطاق fadaa4.com ----
 const TT_KEY='soSzASnO2cc9i8UYPShfzxIztyjCafRX';let trfLayer=null;
-async function ttRoute(p){const loc=p.map(x=>x[0].toFixed(6)+','+x[1].toFixed(6)).join(':');
-  const urls=[`https://api.tomtom.com/maps/orbis/routing/calculateRoute/${loc}/json?apiVersion=2&key=${TT_KEY}&traffic=live&sectionType=traffic&travelMode=car`,
-    `https://api.tomtom.com/routing/1/calculateRoute/${loc}/json?key=${TT_KEY}&traffic=true&travelMode=car&sectionType=traffic`];
-  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt)continue;
-    const geo=[];(rt.legs||[]).forEach(l=>(l.points||[]).forEach(q=>geo.push([q.latitude,q.longitude])));if(geo.length<2)continue;
-    const sm=rt.summary||{},delay=sm.trafficDelayInSeconds||0,tt=sm.travelTimeInSeconds||0;
-    return{dist:sm.lengthInMeters,dur:tt,delay,free:Math.max(0,tt-delay),geo,secs:(rt.sections||[]).filter(x=>String(x.sectionType).toUpperCase()==='TRAFFIC')}}catch(e){}}
+function ttParse(rt){const geo=[];(rt.legs||[]).forEach(l=>(l.points||[]).forEach(q=>geo.push([q.latitude,q.longitude])));if(geo.length<2)return null;
+  const sm=rt.summary||{},delay=sm.trafficDelayInSeconds||0,tt=sm.travelTimeInSeconds||0;
+  return{dist:sm.lengthInMeters,dur:tt,delay,free:Math.max(0,tt-delay),geo,secs:(rt.sections||[]).filter(x=>String(x.sectionType).toUpperCase()==='TRAFFIC'),live:true}}
+async function ttRoutes(p){const loc=p.map(x=>x[0].toFixed(6)+','+x[1].toFixed(6)).join(':'),alt=p.length===2?'&maxAlternatives=3':'';
+  const urls=[`https://api.tomtom.com/maps/orbis/routing/calculateRoute/${loc}/json?apiVersion=2&key=${TT_KEY}&traffic=live&sectionType=traffic&travelMode=car${alt}`,
+    `https://api.tomtom.com/maps/orbis/routing/calculateRoute/${loc}/json?apiVersion=2&key=${TT_KEY}&traffic=live&sectionType=traffic&travelMode=car`,
+    `https://api.tomtom.com/routing/1/calculateRoute/${loc}/json?key=${TT_KEY}&traffic=true&travelMode=car&sectionType=traffic${alt}`];
+  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const rs=(j.routes||[]).map(ttParse).filter(Boolean);if(rs.length)return rs}catch(e){}}
   return null}
+async function osrmCar(p){try{const c=p.map(x=>x[1].toFixed(6)+','+x[0].toFixed(6)).join(';');
+  const j=await(await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${c}?overview=full&geometries=geojson${p.length===2?'&alternatives=3':''}`)).json();
+  if(j.code!=='Ok')return null;return(j.routes||[]).map(r=>({dist:r.distance,dur:r.duration,geo:r.geometry.coordinates.map(x=>[x[1],x[0]]),secs:[],live:false}))}catch(e){return null}}
+// أسماء المدن التي يمر بها كل مسار (عبر …)
+const viaCache={};
+async function townAt(ll){const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(k in viaCache)return viaCache[k];
+  let n='';try{const j=await(await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${ll[0].toFixed(5)},${ll[1].toFixed(5)}.json?key=${TT_KEY}&language=ar&entityType=Municipality`)).json();
+    const a=(j.addresses&&j.addresses[0]&&j.addresses[0].address)||{};n=a.municipality||a.municipalitySubdivision||''}catch(e){}
+  return viaCache[k]=n}
+function alongPts(geo,fr){const c=[0];for(let i=1;i<geo.length;i++)c.push(c[i-1]+hav(geo[i-1],geo[i]));const T=c[c.length-1];
+  return fr.map(f=>{const t=T*f;let i=c.findIndex(x=>x>=t);if(i<0)i=geo.length-1;return geo[i]})}
+async function nameRoutes(rs,my){const a=await townAt(pts[0]),b=await townAt(pts[pts.length-1]);
+  await Promise.all(rs.map(async r=>{const ns=[];for(const q of alongPts(r.geo,[.15,.32,.5,.68,.85])){const n=await townAt(q);if(n&&n!==a&&n!==b&&!ns.includes(n))ns.push(n)}
+    r.via=ns.slice(0,3)}));if(my===tok)paintRoutes()}
 function trfLevel(t){if(!t)return null;const r=t.free?t.delay/t.free:0;
   if(t.delay<120||r<.08)return{c:'g',t:'الطريق سالك'};if(r<.3)return{c:'y',t:'زحمة خفيفة'};return{c:'r',t:'زحمة شديدة'}}
 function drawTrf(t){if(trfLayer){map.removeLayer(trfLayer);trfLayer=null}if(!t||!t.secs.length)return;trfLayer=L.layerGroup().addTo(map);
@@ -959,6 +1002,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
       <div class="seg" role="group"><button id="mCar" aria-pressed="${mode==='car'}">سيارة</button><button id="mWalk" aria-pressed="${mode==='walk'}">مشي</button><button id="mLine" aria-pressed="${mode==='line'}">خط مستقيم</button></div></div>
     <div class="stats"><div><b id="sWalk">${pts.length>1?(mode==='car'?fmtT(cur.dur||d/13.9):fmtT(d/WALK)):'—'}</b><span id="sWalkL">${mode==='car'?'الوقت الحين':'وقت المشي'}</span></div><div><b id="sLine">${pts.length>1?fmtD(cur.line):'—'}</b><span>خط مستقيم</span></div><div${mode==='car'?' hidden':''}><b id="sPts">${pts.length}</b><span>نقاط</span></div><div${mode==='car'?'':' hidden'}><b id="sCam">${cur.cams!=null?cur.cams:'—'}</b><span id="sCamL">كاميرات ساهر</span></div></div>
     <div class="trf"${mode==='car'&&pts.length>1?'':' hidden'} id="trfRow"><span id="trfTxt">🚦 الوقت المعروض بدون زحمة.</span><span class="trb"><button class="ib" id="bTrfRe" aria-label="حدّث الزحمة" title="حدّث الزحمة">↻</button><a class="btn" id="bTraffic" target="_blank" rel="noopener" href="${pts.length>1?gmapsDrive():'#'}">خرائط Google</a></span></div>
+    <div class="rts" id="rtList" hidden></div>
     <button class="btn drvgo" id="bDrive">🚗 وضع القيادة · السرعة وكاميرات ساهر</button>
     <div class="grid3"><button class="btn" id="bUndo">${ico('undo')}تراجع</button><button class="btn" id="bRev">${ico('swap')}عكس</button><button class="btn danger" id="bClear">${ico('trash')}مسح</button></div>
     <div class="more v">
@@ -968,7 +1012,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     </div>
     <button class="btn ghost" id="msMore" style="min-height:40px;font-size:14px;color:var(--mut)">${card.classList.contains('open')?'أقل':'حفظ ومشاركة…'}</button></div>`},
  bind(){S('hint',pts.length===0?'اضغط على الخريطة لنقطة البداية':pts.length===1?'الحين اضغط نقطة الوصول':'اسحب النقطة أو اضغطها لحذفها');
-  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('bTrfRe').onclick=()=>{update();toast('جاري تحديث الزحمة')};paintTrf();$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
+  $('msClose').onclick=goBack;bindEnd('a');bindEnd('b');$('fromMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}setEnd('a',myPos,'موقعي')};$('bTrfRe').onclick=()=>{update();toast('جاري تحديث الزحمة')};paintTrf();paintRoutes();$('ftSwap').onclick=()=>{if(pts.length<2)return;pts.reverse();const t=ends.a;ends.a=ends.b;ends.b=t;update();render()};$('mCar').onclick=()=>setMode('car');$('mWalk').onclick=()=>setMode('walk');$('bDrive').onclick=()=>{if(mode!=='car'&&pts.length>1)setMode('car');startDrive()};$('mLine').onclick=()=>setMode('line');
   $('bUndo').onclick=()=>{pts.pop();update()};$('bRev').onclick=()=>{pts.reverse();update()};
   $('bClear').onclick=()=>{pts=[];mname='';ends={a:null,b:null};pendB=null;update();LS.del('rafiq.draft');const n=$('mName');if(n)n.value=''};
   $('mName').oninput=e=>{mname=e.target.value;saveDraft()};
