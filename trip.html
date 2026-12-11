@@ -150,6 +150,23 @@ path.rdraw{stroke-dasharray:1;stroke-dashoffset:1;animation:rdraw 1.1s cubic-bez
 .jcar{position:absolute;inset-inline-start:-1px;top:0;font-size:20px;animation:drive 6s ease-in-out infinite;filter:drop-shadow(0 2px 3px #0005)}
 @keyframes drive{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:calc(100% - 26px);opacity:0}}
 .jnote{margin:6px 0 0;font-size:12.5px;color:var(--mut)}
+.act.sm{min-height:58px;grid-auto-flow:column;gap:8px}.act.sm .i{width:22px;height:22px}.act small{display:block;font-weight:400;font-size:11.5px;color:var(--mut)}
+.act.sosact{color:#e2483d;border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.grid4 .btn{flex-direction:column;gap:0;font-size:13px;min-height:52px;padding:4px}.grid4 small{font-size:15px;font-weight:700}
+a.btn{text-decoration:none}.btn small.ofs{display:block;font-weight:400;font-size:12px;opacity:.85}.btn.big:has(.ofs){flex-direction:column;gap:2px}
+.sosloc{background:var(--chip);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6;direction:rtl}
+.ttl3{font:700 15px "Readex Pro",sans-serif;margin:10px 2px 4px}
+.galr{display:grid;gap:6px;padding:4px 6px}.galr>span{font-size:13px;color:var(--mut)}.galr .seg{display:flex}.galr .seg button{flex:1}
+.mb{font-style:normal;font-size:11.5px;font-weight:700;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:var(--chip)}.mb.far{background:#fff0d6;color:#8a5a00}.mb.stop{background:#e9eefc;color:#28479c}.mb.lost{background:#fde4e2;color:#a3261c}
+.poiav{background:var(--chip)!important;font-size:20px}
+.poit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.poit button{display:grid;justify-items:center;gap:2px;border:1.5px solid var(--line);background:var(--chip);border-radius:14px;padding:8px 2px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}.poit b{font-size:22px}.poit button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.poimk{display:flex;align-items:center;gap:4px;transform:translate(0,0)}.poimk b{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#fff;border:2px solid #e8622a;box-shadow:0 3px 10px rgba(0,0,0,.3)}.poimk b i{font-style:normal;font-size:17px;transform:rotate(45deg)}.poimk.danger b,.poimk.sand b{border-color:#d93b2b}.poimk.water b{border-color:#1d6fd6}.poimk.camp b{border-color:#15804f}
+.poimk span{background:var(--glass);border-radius:8px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ofp{display:grid;gap:6px}.ofbar{height:12px;border-radius:999px;background:var(--chip);overflow:hidden}.ofbar i{display:block;height:100%;background:linear-gradient(90deg,#0f9f86,#2a6cf0);transition:width .3s}.ofp small{color:var(--mut);text-align:center}
+body.driving .dvb{min-height:54px;font-size:16px;padding:10px 6px;border-radius:16px;white-space:nowrap}body.driving .dvtop{flex-wrap:wrap}body.driving .dvtop .dvb{flex:1}
+body.drvnight .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.78) contrast(.92) saturate(.6)}body.drvnight[data-base=sat] .leaflet-tile-pane{filter:brightness(.5) saturate(.7)}
+body.drvnight #drive{background:rgba(4,6,10,.94);border-color:rgba(255,255,255,.08)}body.drvnight .dvspd b{color:#ffb35c}body.drvnight .dvroad{color:#9fb1cc}body.drvnight .dvb{background:rgba(255,255,255,.08);color:#ffd9a8}
+
 .wxb{border-radius:18px;padding:12px;background:linear-gradient(135deg,color-mix(in srgb,#2a6cf0 14%,var(--solid)),color-mix(in srgb,#0f9f86 10%,var(--solid)));border:1px solid color-mix(in srgb,#2a6cf0 25%,transparent)}
 .wxn{display:flex;align-items:center;gap:10px}.wxi{font-size:38px;line-height:1}.wxn>b{font:700 34px/1 "Readex Pro",sans-serif}.wxn div{min-width:0}.wxn span{display:block;font-weight:700;font-size:14.5px}.wxn small{display:block;color:var(--mut);font-size:12.5px}
 .wxr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.wxr span{background:var(--chip);border-radius:12px;padding:6px 4px;text-align:center;font-weight:700;font-size:13.5px;white-space:nowrap}.wxr small{display:block;font-weight:400;font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
@@ -402,7 +419,7 @@ details summary{cursor:pointer;color:var(--mut);font-weight:700;min-height:40px;
 </style>
 <div id="jc" hidden><div class="jcard" role="dialog" aria-label="بطاقة المشوار"><button class="jx" id="jcX" aria-label="إغلاق">✕</button><div id="jcIn"></div></div></div>
 <div id="drive" hidden>
-  <div class="dvtop"><button id="dvEnd" class="dvb">✕ إنهاء</button><button id="dvMute" class="dvb">🔊 الصوت</button><button id="dvMe" class="dvb">◎ موقعي</button></div>
+  <div class="dvtop"><button id="dvEnd" class="dvb">✕ إنهاء</button><button id="dvMute" class="dvb">🔊 الصوت</button><button id="dvNight" class="dvb">🌙 ليلي</button><button id="dvMe" class="dvb">◎ موقعي</button></div>
   <div class="dvmain">
     <div class="dvspd"><b id="dvSpd">0</b><small>كم/س</small></div>
     <div class="dvlim"><div class="sign" id="dvLim"><b class="q">؟</b></div><small id="dvLimL">حد السرعة</small></div>
@@ -457,7 +474,7 @@ let hudLayer=null,hudKey=LS.get('rafiq.hudhud','');
 function setBase(b){for(const[k,id]of[['hud','tHud'],['gen','tGen'],['sat','tSat'],['topo','tTopo']])$(id).setAttribute('aria-pressed',b===k)}
 function showBase(b){if(hudLayer){map.removeLayer(hudLayer);hudLayer=null}
   for(const k in bases){const l=bases[k]();if(k!==b&&map.hasLayer(l))map.removeLayer(l)}
-  const l=bases[b]();if(!map.hasLayer(l))l.addTo(map);if(l.bringToBack)l.bringToBack();setBase(b);LS.set('rafiq.base',b)}
+  const l=bases[b]();if(!map.hasLayer(l))l.addTo(map);if(l.bringToBack)l.bringToBack();setBase(b);LS.set('rafiq.base',b);document.body.dataset.base=b}
 async function useHudhud(key){toast('جاري تحميل خريطة هدهد…');
   const url=`https://b.hudhud.sa/v1/maps/styles?variant=${matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}&lang=ar&api_key=${encodeURIComponent(key)}`;
   try{const r=await fetch(url);if(!r.ok)throw new Error(r.status===401||r.status===403?'key':'net');
@@ -881,15 +898,16 @@ async function driveWake(){try{if(drv.on&&'wakeLock' in navigator&&document.visi
 document.addEventListener('visibilitychange',driveWake);
 function startDrive(){if(drv.on)return;drv.on=true;drv.warned={};drv.hist=[];drv.spd=0;drv.follow=0;
   try{drv.ac=drv.ac||new(window.AudioContext||window.webkitAudioContext)();drv.ac.resume()}catch(e){}
-  drvEl().hidden=false;document.body.classList.add('driving');startGeo();driveWake();
+  drvEl().hidden=false;document.body.classList.add('driving');startGeo();driveWake();{const pref=LS.get('rafiq.night','');setNight(pref?pref==='on':isDark(myPos||[map.getCenter().lat,map.getCenter().lng],Date.now()))}
   if(myPos){map.setView(myPos,16);needWays(myPos);needCams(myPos)}
   beep('cam');say('تم تشغيل وضع القيادة. بنبهك قبل كاميرات ساهر وعند تجاوز السرعة');paint()}
-function stopDrive(){drv.on=false;drvEl().hidden=true;document.body.classList.remove('driving');try{speechSynthesis.cancel()}catch(e){}
+function stopDrive(){drv.on=false;drvEl().hidden=true;document.body.classList.remove('driving');setNight(false);try{speechSynthesis.cancel()}catch(e){}
   if(drv.wake){drv.wake.release().catch(()=>{});drv.wake=null}}
 map.on('dragstart',()=>{if(drv.on)drv.follow=Date.now()+10000});
 $('dvEnd').onclick=stopDrive;$('fDrive').onclick=()=>drv.on?stopDrive():startDrive();
 $('dvMute').onclick=()=>{drv.mute=!drv.mute;LS.set('rafiq.mute',drv.mute?'1':'0');if(drv.mute)try{speechSynthesis.cancel()}catch(e){};paint()};
 $('dvMe').onclick=()=>{drv.follow=0;if(myPos)map.setView(myPos,16)};
+$('dvNight').onclick=()=>{setNight(!drv.night);LS.set('rafiq.night',drv.night?'on':'off')};
 $('dvAdd').onclick=()=>{if(!myPos)return toast('ما تحدد موقعك للحين');const b=$('dvAdd');
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{b.dataset.sure='';b.textContent='📷 أضف كاميرا هنا'},4000);return}
   b.dataset.sure='';b.textContent='📷 أضف كاميرا هنا';const c={id:'m'+Date.now(),p:[+myPos[0].toFixed(6),+myPos[1].toFixed(6)],max:drv.limit||null,dir:drv.spd>8?Math.round(drv.head):null,mine:true};
@@ -978,7 +996,7 @@ const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';r
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
 let myId=LS.get('rafiq.uid','');if(!myId){myId=rnd(10);LS.set('rafiq.uid',myId)}
 const myColor=COLORS[[...myId].reduce((s,c)=>s+c.charCodeAt(0),0)%COLORS.length];
-const live={room:null,keyStr:null,ck:null,cli:null,status:'off',members:new Map(),joined:false,owner:false,title:'',by:'',sending:true,sos:false,lastSent:0,lastSentPos:null,dest:null,destMk:null,picking:false,wake:null,keepAwake:false,pend:{}};
+const live={room:null,keyStr:null,ck:null,cli:null,status:'off',members:new Map(),joined:false,owner:false,title:'',by:'',sending:true,sos:false,lastSent:0,lastSentPos:null,dest:null,destMk:null,picking:false,wake:null,keepAwake:false,pend:{},pois:new Map(),pickPoi:false};
 const base=()=>'rafiq/v2/'+live.room;
 async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},live.ck,te.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
 async function dec(s){const b=ub64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},live.ck,b.slice(12))))}
@@ -997,14 +1015,14 @@ function placeDest(d){if(!d){if(live.destMk){map.removeLayer(live.destMk);live.d
   else{live.destMk.setLatLng([d.la,d.ln]);live.destMk.setIcon(destIcon(d))}}
 function setDest(d){const nd={n:String(d.n||'الوجهة').slice(0,50),la:+(+d.la).toFixed(6),ln:+(+d.ln).toFixed(6),by:myName(),from:myId,t:Date.now()};
   live.dest=nd;placeDest(nd);pub('dest',nd);setView('trip');toast('صارت «'+nd.n+'» وجهة الرحلة للجميع')}
-function startPick(){live.picking=true;$('pickHint').hidden=false;card.classList.remove('open')}
+function startPick(){live.picking=true;pickHintTx('اضغط على مكان الوجهة في الخريطة');$('pickHint').hidden=false;card.classList.remove('open')}
 function endPick(){live.picking=false;$('pickHint').hidden=true}
 
 // الأعضاء
 function memberIcon(m){const stale=Date.now()-m.t>180000;return L.divIcon({className:'',html:`<div class="mk ${stale?'stale':''} ${m.s?'sos':''}" style="--c:${m.c}"><b>${esc(m.n[0]||'؟')}</b><span>${esc(m.n)}</span></div>`,iconSize:null,iconAnchor:[0,0]})}
 function upsertMember(id,d){const la=+d.la,ln=+d.ln;if(!isFinite(la)||!isFinite(ln))return;
   const prev=live.members.get(id);
-  const m={id,n:String(d.n||'رفيق').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(d.c)?d.c:'#888888',la,ln,a:+d.a||0,t:+d.t||Date.now(),s:!!d.s,mk:prev&&prev.mk};
+  const m={id,n:String(d.n||'رفيق').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(d.c)?d.c:'#888888',la,ln,a:+d.a||0,t:+d.t||Date.now(),s:!!d.s,mk:prev&&prev.mk,anchor:prev&&prev.anchor,mvT:prev?prev.mvT:(+d.t||Date.now()),far:prev&&prev.far,stopA:prev&&prev.stopA,lost:prev&&prev.lost};trackMove(m,[la,ln],m.t);
   if(!m.mk){m.mk=L.marker([la,ln],{icon:memberIcon(m),zIndexOffset:800}).addTo(map);m.mk.on('click',()=>{const x=live.members.get(id);if(!x)return;
       const box=document.createElement('div');box.className='pop';box.innerHTML=`<b>${esc(x.n)}</b><br>${myPos?esc(fmtD(hav(myPos,[x.la,x.ln]))+' · '+bearing(myPos,[x.la,x.ln])):''}<br>${ago(x.t)}`;
       if(myPos){const g=document.createElement('button');g.textContent='دلّني عليه';g.onclick=()=>{map.closePopup();routeTo(myPos,[x.la,x.ln],'الطريق إلى '+x.n)};box.appendChild(g)}
@@ -1019,6 +1037,7 @@ function removeMember(id){const m=live.members.get(id);if(m){map.removeLayer(m.m
 async function onMsg(topic,payload){const parts=topic.split('/'),kind=parts[3],str=payload.toString();
   try{
     if(kind==='m'){const id=parts[4];if(!id||id===myId)return;if(!str)return removeMember(id);upsertMember(id,await dec(str))}
+    else if(kind==='p'){const id=parts[4];if(!id)return;if(!str)return removePoi(id);upsertPoi(id,await dec(str))}
     else if(kind==='info'){if(!str)return;const d=await dec(str);live.title=String(d.title||'').slice(0,50);live.by=String(d.by||'').slice(0,24);if(live.joined)saveTrip();updateJoinModal();refresh(true)}
     else if(kind==='dest'){if(!str){if(live.dest){live.dest=null;placeDest(null);toast('انلغت وجهة الرحلة');refresh(true)}return}
       const d=await dec(str),la=+d.la,ln=+d.ln;if(!isFinite(la)||!isFinite(ln))return;const isNew=!live.dest||live.dest.t!==d.t;
@@ -1061,7 +1080,7 @@ function acceptTrip(){live.joined=true;saveTrip();try{history.replaceState(null,
   if(vis.length>1)map.fitBounds(L.latLngBounds(vis).pad(.25))}
 function closeRoom(){
   if(live.cli){const c=live.cli;try{if(live.joined)c.publish(base()+'/m/'+myId,'',{retain:true,qos:0},()=>c.end());else c.end(true)}catch(e){}}
-  for(const m of live.members.values())map.removeLayer(m.mk);placeDest(null);endPick();
+  for(const m of live.members.values())map.removeLayer(m.mk);for(const p of live.pois.values())map.removeLayer(p.mk);live.pois=new Map();live.pickPoi=false;placeDest(null);endPick();
   Object.assign(live,{room:null,keyStr:null,ck:null,cli:null,status:'off',joined:false,owner:false,title:'',by:'',sos:false,sending:true,dest:null,lastSent:0,lastSentPos:null,pend:{}});live.members=new Map();
   LS.del('rafiq.trip');wake();try{history.replaceState(null,'',location.pathname)}catch(e){}stopGeoIfIdle()}
 async function createTrip(){const room=rnd(10),key=b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -1103,6 +1122,7 @@ home:{html(){const saved=LSj('rafiq.trip',null);
       <button class="act" id="hMeasure">${ico('ruler')}قِس مسافة</button>
       <button class="act" id="hSaved">${ico('save')}محفوظاتي</button>
     </div>
+    <div class="grid2"><button class="act sm" id="hOff">${ico('layers')}خرائط بدون نت${offAreas.length?'<small>'+offAreas.length+' محفوظة</small>':''}</button><button class="act sm sosact" id="hSos">${ico('alert')}طوارئ</button></div>
     <div class="wxb" id="wxBox"${wxLast?'':' hidden'}>${wxLast}</div>
     ${track.pts.length>1?`<button class="strip back" id="hBack"><span class="ic">${ico('home')}</span><span class="tx"><small>الرجوع الآمن · مشيت ${esc(fmtD(trackLen()))}</small><b>${myPos?fmtDh(hav(myPos,track.pts[0])):'—'}</b><small>${myPos?'للبداية · '+bearing(myPos,track.pts[0]):'لنقطة البداية'}</small></span><span class="go">افتح</span></button>`:''}
     ${shownTrack?`<button class="btn ghost" id="hHideTrack">${ico('x')}إخفاء المسار المعروض</button>`:''}
@@ -1113,7 +1133,7 @@ home:{html(){const saved=LSj('rafiq.trip',null);
   $('hNew').onclick=()=>{wiz.title='';wiz.dest=null;setView('w1',true)};
   $('hTrack').onclick=()=>{if(track.on)setView('back',true);else{startTrack();render()}};
   $('hMeasure').onclick=()=>setView('measure',false);
-  $('hSaved').onclick=()=>setView('saved',true);
+  $('hSaved').onclick=()=>setView('saved',true);$('hOff').onclick=()=>setView('offline',true);$('hSos').onclick=()=>{startGeo();setView('sos',true)};
   if($('hBack'))$('hBack').onclick=()=>setView('back',true);
   if($('hHideTrack'))$('hHideTrack').onclick=()=>{map.removeLayer(shownTrack);shownTrack=null;render()};paintWx()}},
 
@@ -1162,6 +1182,9 @@ trip:{html(){const D=live.dest,n=live.members.size+1,st={on:'مباشر',wait:'�
       <button class="btn ghost" id="mSend">${ico('loc')}${live.sending?'أوقف مشاركة موقعي':'شغّل مشاركة موقعي'}</button>
       <label class="chk" style="padding:0 14px"><input type="checkbox" id="mWake" ${live.keepAwake?'checked':''}> خلّ الشاشة شغالة</label>
       <button class="btn ghost" id="mMeasure">${ico('ruler')}قِس مسافة</button>
+      <div class="galr"><span>نبّهني إذا ابتعد أحد أكثر من</span><div class="seg">${[[0,'لا'],[1000,'1 كم'],[3000,'3 كم'],[10000,'10 كم']].map(([v,l])=>`<button data-gf="${v}" aria-pressed="${gal.far===v}">${l}</button>`).join('')}</div></div>
+      <div class="galr"><span>أو وقف أكثر من</span><div class="seg">${[[0,'لا'],[10,'10 د'],[15,'15 د'],[30,'30 د']].map(([v,l])=>`<button data-gs="${v}" aria-pressed="${gal.stop===v}">${l}</button>`).join('')}</div></div>
+      <button class="btn ghost" id="mGpx">⬇ صدّر الرحلة GPX (مساري والنقاط)</button>
       <button class="btn ghost danger" id="mLeave">${ico('out')}اخرج من الرحلة</button></div>`:''}
     ${sosN?`<div class="strip" style="border-color:#e2483d;background:color-mix(in srgb,#e2483d 16%,transparent)"><span class="ic" style="background:#e2483d">${ico('alert')}</span><span class="tx"><b style="font-size:18px">${esc(list.filter(m=>m.s).map(m=>m.n).join('، '))} يطلب مساعدة</b><small>اضغط «الربع» وشوف مكانه</small></span></div>`:''}
     ${D?`<button class="strip" id="tDest"><span class="ic">${ico('flag')}</span><span class="tx"><small>باقي للوجهة · ${esc(D.n)}</small><b>${myPos?fmtDh(hav(myPos,[D.la,D.ln])):'…'}</b><small>${myPos?bearing(myPos,[D.la,D.ln])+' · تقريباً '+fmtT(hav(myPos,[D.la,D.ln])*1.25/WALK)+' مشي':'جاري تحديد موقعك'}</small></span><span class="go">${ico('nav')}دلّني</span></button>`
@@ -1171,12 +1194,14 @@ trip:{html(){const D=live.dest,n=live.members.size+1,st={on:'مباشر',wait:'�
       <button class="act" id="tInvite">${ico('share')}ادعُ أحد</button>
       <button class="act" id="tBack">${ico('home')}رجوع آمن</button>
     </div>
+    <button class="btn" id="tPoi">📍 أضف نقطة للربع<small style="font-weight:400;color:var(--mut);margin-inline-start:6px">مخيم، تغريز، ماء…</small></button>
     <button class="btn sos ${live.sos?'on':''}" id="tSos">${ico('alert')}${live.sos?'إلغاء طلب المساعدة':'أحتاج مساعدة'}</button>
     <div class="more v">
       <div class="mem"><div class="av" style="--c:${myColor}">${esc((myName()||'أ')[0])}</div><div><div class="n">${esc(myName())} (أنت)</div><div class="m">${!myPos?'جاري تحديد موقعك…':(live.sending?'موقعك ظاهر للربع':'مشاركة موقعك متوقفة')+esc(toD(myPos[0],myPos[1]))}</div></div><div></div></div>
-      ${list.map(m=>{const d=myPos?fmtD(hav(myPos,[m.la,m.ln]))+' · '+bearing(myPos,[m.la,m.ln]):'';return`<div class="mem ${m.s?'sos':''}"><div class="av" style="--c:${m.c}">${esc(m.n[0]||'؟')}</div><div><div class="n">${esc(m.n)}${m.s?' · يطلب مساعدة':''}</div><div class="m">${esc(d)}${d?' · ':''}${ago(m.t)}${esc(toD(m.la,m.ln))}</div></div>
+      ${list.map(m=>{const d=myPos?fmtD(hav(myPos,[m.la,m.ln]))+' · '+bearing(myPos,[m.la,m.ln]):'';return`<div class="mem ${m.s?'sos':''}"><div class="av" style="--c:${m.c}">${esc(m.n[0]||'؟')}</div><div><div class="n">${esc(m.n)}${m.s?' · يطلب مساعدة':''}${memBadge(m)}</div><div class="m">${esc(d)}${d?' · ':''}${ago(m.t)}${esc(toD(m.la,m.ln))}</div></div>
         <div class="acts"><button class="ib" data-f="${esc(m.id)}" aria-label="وريني مكانه">${ico('loc')}</button><button class="ib" data-g="${esc(m.id)}" aria-label="دلّني عليه">${ico('nav')}</button></div></div>`}).join('')}
       ${list.length?'':'<div class="empty">ما انضم أحد للحين. اضغط «ادعُ أحد» وأرسل الرابط.</div>'}
+      ${live.pois.size?`<div class="ttl3">نقاط الربع (${live.pois.size})</div>${[...live.pois.values()].sort((a,b)=>b.t-a.t).map(p=>`<div class="mem"><div class="av poiav">${POI_T[p.k][0]}</div><div><div class="n">${esc(p.n||POI_T[p.k][1])}</div><div class="m">${esc(POI_T[p.k][1])} · ${esc(p.by||'')} · ${ago(p.t)}${myPos?' · '+esc(fmtD(hav(myPos,[p.la,p.ln]))):''}</div></div><div class="acts"><button class="ib" data-pf="${esc(p.id)}" aria-label="وريني مكانها">${ico('loc')}</button><button class="ib" data-pg="${esc(p.id)}" aria-label="دلّني عليها">${ico('nav')}</button></div></div>`).join('')}`:''}
     </div></div>`},
  bind(){
   $('tMenu').onclick=()=>{menuOpen=!menuOpen;render()};
@@ -1186,13 +1211,19 @@ trip:{html(){const D=live.dest,n=live.members.size+1,st={on:'مباشر',wait:'�
     $('mSend').onclick=()=>{live.sending=!live.sending;if(live.sending)maybeSend(true);menuOpen=false;render();toast(live.sending?'رجعت مشاركة موقعك':'وقفت مشاركة موقعك، الربع يشوفون آخر مكان لك')};
     $('mWake').onchange=e=>{live.keepAwake=e.target.checked;wake()};
     $('mMeasure').onclick=()=>setView('measure',false);
+    $('cv').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{gal.far=+b.dataset.gf;LS.set('rafiq.galert',JSON.stringify(gal));render()});
+    $('cv').querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gal.stop=+b.dataset.gs;LS.set('rafiq.galert',JSON.stringify(gal));render()});
+    $('mGpx').onclick=()=>{const w=[...live.pois.values()].map(p=>[p.la,p.ln,POI_T[p.k][1]+(p.n?' · '+p.n:''),p.by?'أضافها '+p.by:'']);if(live.dest)w.push([live.dest.la,live.dest.ln,'الوجهة: '+live.dest.n,'']);saveGpx(live.title||'رحلة',track.pts,w)};
     $('mLeave').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent='متأكد؟ اضغط مرة ثانية';return}closeRoom();setView('home');toast('طلعت من الرحلة')}}
   if($('tDest'))$('tDest').onclick=()=>{const D=live.dest;if(!myPos)return map.setView([D.la,D.ln],14);routeTo(myPos,[D.la,D.ln],'الطريق إلى '+D.n)};
   if($('tSetDest'))$('tSetDest').onclick=startPick;
   $('tPeople').onclick=()=>{card.classList.toggle('open');render()};
   $('tInvite').onclick=()=>shareText('رفيق المشوار',inviteMsg());
   $('tBack').onclick=()=>setView('back',true);
-  $('tSos').onclick=()=>{live.sos=!live.sos;maybeSend(true);render();toast(live.sos?'أرسلت طلب مساعدة لكل الربع':'ألغيت طلب المساعدة')};
+  $('tSos').onclick=()=>{if(live.sos){live.sos=false;maybeSend(true);render();toast('ألغيت طلب المساعدة');return}sosOn();setView('sos',true);toast('أرسلت طلب مساعدة لكل الربع')};
+  $('tPoi').onclick=()=>setView('poi',true);
+  $('cv').querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{const p=live.pois.get(b.dataset.pf);if(p){map.setView([p.la,p.ln],Math.max(map.getZoom(),15));card.classList.remove('open');poiPop(p.id)}});
+  $('cv').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{const p=live.pois.get(b.dataset.pg);if(!p)return;if(!myPos)return toast('جاري تحديد موقعك');routeTo(myPos,[p.la,p.ln],POI_T[p.k][1]+(p.n?' · '+p.n:''))});
   $('cv').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const m=live.members.get(b.dataset.f);if(m){map.setView([m.la,m.ln],Math.max(map.getZoom(),15));card.classList.remove('open')}});
   $('cv').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const m=live.members.get(b.dataset.g);if(!m)return;if(!myPos)return toast('جاري تحديد موقعك');routeTo(myPos,[m.la,m.ln],'الطريق إلى '+m.n)})}},
 
@@ -1203,6 +1234,7 @@ back:{html(){const has=track.pts.length>1,st=track.pts[0];
       <p class="sub">ارجع على <b style="color:var(--acc)">الخط البرتقالي المنقّط</b>، هو نفس الطريق اللي مشيته. التسجيل يشتغل حتى بدون إنترنت ما دامت الصفحة مفتوحة.</p>
       <div class="grid2"><button class="btn" id="bkShow">${ico('fit')}وريني المسار</button><button class="btn pri" id="bkRoute">${ico('nav')}دلّني للبداية</button></div>
       <div class="grid2"><button class="btn" id="bkSave">${ico('save')}احفظ المسار</button><button class="btn" id="bkToggle">${ico(track.on?'x':'rec')}${track.on?'أوقف التسجيل':'كمّل التسجيل'}</button></div>
+      <button class="btn" id="bkGpx">⬇ صدّر المسار GPX</button>
       <button class="btn ghost danger" id="bkClear">${ico('trash')}امسح المسار وابدأ من هنا</button>`
     :`<div class="empty">${track.on?'التسجيل شغّال. أول ما تمشي بيظهر خط برتقالي منقّط بطريقك، وتقدر ترجع عليه بأمان.':'شغّل التسجيل قبل ما تمشي، وبيحفظ طريقك عشان ترجع عليه بأمان حتى لو ما فيه شبكة.'}</div>
       ${track.on?'':`<button class="btn pri big" id="bkStart">${ico('rec')}ابدأ تسجيل مساري</button>`}`}
@@ -1213,6 +1245,7 @@ back:{html(){const has=track.pts.length>1,st=track.pts[0];
   if($('bkShow'))$('bkShow').onclick=()=>{const v=track.pts.map(p=>[p[0],p[1]]);if(myPos)v.push(myPos);map.fitBounds(L.latLngBounds(v).pad(.2));card.classList.remove('open')};
   if($('bkRoute'))$('bkRoute').onclick=()=>{if(!myPos)return toast('جاري تحديد موقعك');routeTo(myPos,[track.pts[0][0],track.pts[0][1]],'الرجوع للبداية')};
   if($('bkSave'))$('bkSave').onclick=()=>saveTrackToList(live.title?'مسار '+live.title:'');
+  if($('bkGpx'))$('bkGpx').onclick=()=>saveGpx('مساري '+new Date().toISOString().slice(0,10),track.pts,[[track.pts[0][0],track.pts[0][1],'نقطة البداية','']]);
   if($('bkToggle'))$('bkToggle').onclick=()=>{track.on?stopTrack():startTrack();render()};
   if($('bkClear'))$('bkClear').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent='متأكد؟ اضغط مرة ثانية';return}clearTrack();render();toast('بدأ مسار جديد من مكانك')}}},
 
@@ -1236,6 +1269,7 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     <div class="more v">
       <input class="in" id="mName" placeholder="اسم المسار" value="${esc(mname)}">
       <div class="grid3"><button class="btn pri" id="bSave">${ico('save')}حفظ</button><button class="btn" id="bShare">${ico('share')}مشاركة</button><button class="btn" id="bWa">${ico('chat')}واتساب</button></div>
+      <div class="grid2"><button class="btn" id="bGpx">⬇ GPX</button><button class="btn" id="bOffR">${ico('layers')}احفظ الطريق بدون نت</button></div>
       <details><summary>فتح مسار وصلك برمز</summary><textarea class="in" id="code" placeholder="الصق الرسالة أو الرمز (RM1:…)"></textarea><button class="btn grn" id="bImp" style="margin-top:8px;width:100%">افتح المسار</button></details>
     </div>
     <button class="btn ghost" id="msMore" style="min-height:40px;font-size:14px;color:var(--mut)">${card.classList.contains('open')?'أقل':'حفظ ومشاركة…'}</button></div>`},
@@ -1249,17 +1283,69 @@ measure:{html(){const d=cur.dist||cur.line;return`<div class="v">
     a.unshift({id:String(Date.now()),name:mname,pts:pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),mode,dist:cur.dist||cur.line,date:d.toLocaleDateString('ar-SA')});if(storeR(a))toast('تم حفظ «'+mname+'»')};
   $('bShare').onclick=()=>pts.length<2?toast('حدد نقطتين على الأقل'):shareText('رفيق المشوار',routeMsg());
   $('bWa').onclick=()=>pts.length<2?toast('حدد نقطتين على الأقل'):openWhatsApp(routeMsg());
-  $('bImp').onclick=()=>{importCode($('code').value)?toast('فتحت المسار'):toast('الرمز غير صحيح')}}},
+  $('bImp').onclick=()=>{importCode($('code').value)?toast('فتحت المسار'):toast('الرمز غير صحيح')};
+  $('bGpx').onclick=()=>pts.length<2?toast('حدد نقطتين على الأقل'):saveGpx(mname||((endName('a')||'')+' - '+(endName('b')||'')),curGeo(),ptsWpts());
+  $('bOffR').onclick=()=>{if(pts.length<2)return toast('حدد الطريق أول');off.layer=null;off.est=offPlan('route');setView('offline',true)}}},
+
+offline:{html(){const p=off.est||(off.est=offPlan('area')),mb=offMB(p),L0={gen:'عادية',topo:'تضاريس',sat:'قمر صناعي'};
+  return`<div class="v">
+    <div class="thead"><div class="ttl2">خرائط بدون إنترنت</div><button class="ib" id="ofClose" aria-label="إغلاق">${ico('x')}</button></div>
+    <p class="sub">احفظ الخريطة وأنت متصل، وتظهر لك في البر حتى لو انقطعت الشبكة. موقعك والتسجيل والرجوع الآمن تشتغل بدون نت من الـGPS.</p>
+    ${off.busy?`<div class="ofp"><div class="ofbar"><i id="ofBar" style="width:${off.total?off.done/off.total*100:0}%"></i></div><small id="ofTxt">${off.done} من ${off.total}</small></div><button class="btn danger" id="ofStop">${ico('x')}وقّف الحفظ</button>`:`
+    <div class="galr"><span>نوع الخريطة</span><div class="seg">${['gen','topo','sat'].map(k=>`<button data-ol="${k}" aria-pressed="${(off.layer||curBase())===k}">${L0[k]}</button>`).join('')}</div></div>
+    ${p&&p.keys?`<button class="btn pri big" id="ofGo">${ico('save')}${p.kind==='route'?'احفظ الطريق':'احفظ المنطقة الظاهرة'}<small class="ofs">${p.keys.size*OFF_URL[p.layer].length} صورة · حوالي ${mb} ميجا · تفاصيل حتى تقريب ${p.z1}</small></button>`
+      :`<div class="empty">${p&&p.kind==='route'?'الطريق طويل مرة، قسّمه لجزئين واحفظ كل جزء.':'المنطقة الظاهرة كبيرة، قرّب الخريطة على المكان اللي بتروحه وارجع هنا.'}</div>`}
+    ${p&&p.kind==='route'?`<button class="btn ghost" id="ofArea">بدلها احفظ المنطقة الظاهرة</button>`:jRoute()||pts.length>1?`<button class="btn ghost" id="ofRoute">احفظ على طول طريق المشوار</button>`:''}
+    <p class="fine">نصيحة: كبّر الخريطة على منطقة الطلعة قبل الحفظ. كل ما صغرت المنطقة زادت التفاصيل.</p>`}
+    ${offAreas.length?`<div class="ttl3">المحفوظ على جوالك</div>${offAreas.map(a=>`<div class="item"><div><b>${esc(a.name)}</b><div class="fine">${L0[a.layer]||''} · ${a.n} صورة · ${esc(a.d)}</div></div><div class="grid2"><button class="btn" data-ov="${esc(a.id)}">وريني</button><button class="btn danger" data-od="${esc(a.id)}">حذف</button></div></div>`).join('')}`:''}
+  </div>`},
+ bind(){$('ofClose').onclick=()=>{off.est=null;goBack()};
+  if($('ofStop'))$('ofStop').onclick=()=>{off.stop=true};
+  if($('ofGo'))$('ofGo').onclick=()=>{const p=off.est;off.est=null;offSave(p)};
+  if($('ofArea'))$('ofArea').onclick=()=>{off.est=offPlan('area');render()};
+  if($('ofRoute'))$('ofRoute').onclick=()=>{off.est=offPlan('route');render()};
+  $('cv').querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{off.layer=b.dataset.ol;const k=off.est&&off.est.kind||'area';off.est=offPlan(k);showBase(off.layer);render()});
+  $('cv').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const a=offAreas.find(x=>x.id===b.dataset.ov);if(!a)return;showBase(a.layer);if(a.box)map.fitBounds([[a.box[0],a.box[1]],[a.box[2],a.box[3]]]);else if(a.geo)map.fitBounds(L.latLngBounds(a.geo));card.classList.remove('open')});
+  $('cv').querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{const a=offAreas.find(x=>x.id===b.dataset.od);if(!a)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}offDelete(a)});
+  if(!off.busy&&!off.est)off.est=offPlan('area')}},
+
+poi:{html(){return`<div class="v">
+    <div class="thead"><div class="ttl2">نقطة للربع</div><button class="ib" id="poClose" aria-label="إغلاق">${ico('x')}</button></div>
+    <div class="poit">${Object.entries(POI_T).map(([k,[e,n]])=>`<button data-pk="${k}" aria-pressed="${poiDraft.k===k}"><b>${e}</b>${n}</button>`).join('')}</div>
+    <input class="in" id="poN" maxlength="60" placeholder="ملاحظة (اختياري): مثلاً «الرمل ناعم، نزّلوا هواء الكفرات»" value="${esc(poiDraft.n)}">
+    <div class="grid2"><button class="btn pri" id="poMe">${ico('loc')}في موقعي الحين</button><button class="btn" id="poMap">${ico('flag')}أختار على الخريطة</button></div>
+    <p class="fine">النقطة تظهر لكل الربع على الخريطة، وتقدر تحذفها أنت أو منظم الرحلة.</p></div>`},
+ bind(){$('poClose').onclick=()=>setView('trip');
+  $('cv').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{poiDraft.k=b.dataset.pk;$('cv').querySelectorAll('[data-pk]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('poN').oninput=e=>poiDraft.n=e.target.value;
+  $('poMe').onclick=()=>{if(!myPos){startGeo();return toast('جاري تحديد موقعك، حاول بعد ثواني')}addPoi(myPos)};
+  $('poMap').onclick=()=>{live.pickPoi=true;pickHintTx('اضغط على مكان '+POI_T[poiDraft.k][1]+' في الخريطة');$('pickHint').hidden=false;card.classList.remove('open')}}},
+
+sos:{html(){const has=!!myPos;return`<div class="v">
+    <div class="thead"><div class="ttl2">🆘 طوارئ</div><button class="ib" id="soClose" aria-label="إغلاق">${ico('x')}</button></div>
+    <a class="btn sos on big" href="tel:911">📞 اتصل بالطوارئ 911</a>
+    <div class="grid4"><a class="btn" href="tel:997">إسعاف<small>997</small></a><a class="btn" href="tel:998">دفاع مدني<small>998</small></a><a class="btn" href="tel:999">شرطة<small>999</small></a><a class="btn" href="tel:996">أمن الطرق<small>996</small></a></div>
+    ${live.joined?`<button class="btn sos ${live.sos?'on':''}" id="soGroup">${ico('users')}${live.sos?'الربع يشوفون طلبك · اضغط للإلغاء':'نبّه الربع بمكاني'}</button>`:''}
+    <div class="sosloc">${has?`<b>موقعك</b> ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)}${myAcc?' · الدقة '+Math.round(myAcc)+' م':''}${nearName(myPos)?'<br>قرب '+esc(nearName(myPos)):''}`:'جاري تحديد موقعك…'}</div>
+    <div class="grid3"><button class="btn grn" id="soWa"${has?'':' disabled'}>${ico('chat')}واتساب</button><button class="btn" id="soSms"${has?'':' disabled'}>رسالة SMS</button><button class="btn" id="soCopy"${has?'':' disabled'}>${ico('copy')}نسخ</button></div>
+    <p class="fine">إذا الشبكة ضعيفة، رسالة SMS توصل غالباً قبل الواتساب. اقرأ إحداثيات موقعك للمتصل إذا طلبها. ابقَ عند سيارتك، تنشاف من بعيد أسهل منك.</p></div>`},
+ bind(){$('soClose').onclick=()=>setView(live.joined?'trip':'home');
+  if($('soGroup'))$('soGroup').onclick=()=>{if(live.sos){live.sos=false;maybeSend(true);toast('ألغيت طلب المساعدة')}else{sosOn();toast('أرسلت طلب مساعدة لكل الربع')}render()};
+  $('soWa').onclick=()=>openWhatsApp(sosMsg());
+  $('soSms').onclick=()=>{location.href='sms:?&body='+encodeURIComponent(sosMsg())};
+  $('soCopy').onclick=()=>copy(sosMsg());
+  if(!myPos){startGeo();clearTimeout(VIEWS.sos.t);VIEWS.sos.t=setTimeout(()=>{if(view==='sos')render()},2500)}}},
 
 saved:{html(){const a=loadR();return`<div class="v">
     <div class="thead"><div class="ttl2">محفوظاتي</div><button class="ib" id="svClose" aria-label="إغلاق">${ico('x')}</button></div>
     ${a.length?a.map(r=>`<div class="item"><div><b>${esc(r.name)}</b><div class="fine">${r.kind==='track'?'مسار مسجّل · ':''}${esc(fmtD(r.dist))} · ${esc(r.date)}</div></div>
-      <div class="grid2"><button class="btn pri" data-a="open" data-id="${esc(r.id)}">عرض</button><button class="btn danger" data-a="del" data-id="${esc(r.id)}">حذف</button></div></div>`).join('')
+      <div class="grid3"><button class="btn pri" data-a="open" data-id="${esc(r.id)}">عرض</button><button class="btn" data-a="gpx" data-id="${esc(r.id)}">⬇ GPX</button><button class="btn danger" data-a="del" data-id="${esc(r.id)}">حذف</button></div></div>`).join('')
     :'<div class="empty">ما عندك شي محفوظ للحين. احفظ مسارك من «الرجوع الآمن» أو من «قِس مسافة».</div>'}</div>`},
  bind(){$('svClose').onclick=goBack;
   $('cv').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=loadR(),r=a.find(x=>x.id===b.dataset.id);if(!r)return;
     if(b.dataset.a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}storeR(a.filter(x=>x!==r));render();toast('حذفته');return}
     const p=r.pts.map(x=>[+x[0],+x[1]]).filter(x=>isFinite(x[0])&&isFinite(x[1]));if(p.length<2)return;
+    if(b.dataset.a==='gpx')return saveGpx(r.name,r.kind==='track'?r.pts:p,r.kind==='track'?[]:[[p[0][0],p[0][1],'البداية'],[p[p.length-1][0],p[p.length-1][1],'الوجهة']]);
     if(r.kind==='track'){showSavedTrack({...r,pts:p});setView(live.joined?'trip':'home',false)}
     else{pts=p;mname=r.name;mode=r.mode==='line'?'line':r.mode==='car'?'car':'walk';setView('measure',false);update();map.fitBounds(L.latLngBounds(pts).pad(.3))}})}}
 };
@@ -1269,6 +1355,7 @@ function render(){const V=VIEWS[view];$('cv').innerHTML=V.html();V.bind&&V.bind(
 map.on('click',e=>{if(!$('lay').hidden){$('lay').hidden=true;return}$('res').hidden=true;
   const ll=[e.latlng.lat,e.latlng.lng];
   if(view==='w2'){wiz.dest={n:nearName(ll)||'الوجهة',la:ll[0],ln:ll[1]};placeDest(wiz.dest);render();return}
+  if(live.pickPoi){live.pickPoi=false;$('pickHint').hidden=true;addPoi(ll);return}
   if(live.picking){endPick();setDest({n:nearName(ll)||'الوجهة',la:ll[0],ln:ll[1]});return}
   if(view==='measure'){pts.push(ll);update();return}
   if(!wide()&&card.classList.contains('open'))card.classList.remove('open')});
@@ -1276,7 +1363,110 @@ map.on('click',e=>{if(!$('lay').hidden){$('lay').hidden=true;return}$('res').hid
 $('fFit').onclick=()=>{const all=[...pts];for(const m of live.members.values())all.push([m.la,m.ln]);if(myPos)all.push(myPos);if(live.dest)all.push([live.dest.la,live.dest.ln]);for(const p of track.pts)all.push([p[0],p[1]]);
   if(!all.length)return toast('ما فيه شي أعرضه للحين');if(all.length===1)map.setView(all[0],15);else map.fitBounds(L.latLngBounds(all).pad(.25))};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(live.joined){maybeSend(true);wake()}}else saveTrack(true)});
-setInterval(()=>{if(!live.room)return;maybeSend();for(const m of live.members.values())m.mk.setIcon(memberIcon(m));refresh()},15000);
+setInterval(()=>{if(!live.room)return;maybeSend();for(const m of live.members.values())m.mk.setIcon(memberIcon(m));groupCheck();refresh()},15000);
+
+// ================= خرائط بدون إنترنت =================
+const TILES='rafiq-tiles-v1',TILE_MAX=4000;
+const OFF_URL={gen:[ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}'],topo:[ESRI+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],sat:[ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']};
+const OFF_KB={gen:16,topo:20,sat:30};
+let offAreas=LSj('rafiq.offAreas',[]);if(!Array.isArray(offAreas))offAreas=[];
+const off={busy:false,done:0,total:0,fail:0,stop:false,layer:null,est:null};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./trip'}).catch(()=>{});
+const tX=(lng,z)=>Math.floor((lng+180)/360*2**z),tY=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+const tMeters=(lat,z)=>40075016*Math.cos(lat*Math.PI/180)/2**z;
+function tilesBox(b,z0,z1){const s=new Set();for(let z=z0;z<=z1;z++){const x0=tX(b[1],z),x1=tX(b[3],z),y0=tY(b[2],z),y1=tY(b[0],z);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)s.add(z+'/'+x+'/'+y)}return s}
+function tilesRoute(geo,z0,z1){const s=new Set();for(let z=z0;z<=z1;z++){const n=2**z;
+  for(let i=0;i<geo.length;i++){const a=geo[i],b=geo[i+1]||a,d=hav(a,b),step=tMeters(a[0],z)/3,k=Math.max(1,Math.ceil(d/step));
+    for(let j=0;j<k;j++){const la=a[0]+(b[0]-a[0])*j/k,ln=a[1]+(b[1]-a[1])*j/k,x=tX(ln,z),y=tY(la,z);
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const xx=x+dx,yy=y+dy;if(yy>=0&&yy<n)s.add(z+'/'+((xx%n+n)%n)+'/'+yy)}}}}return s}
+const tileUrls=(keys,layer)=>{const out=[];for(const k of keys){const[z,x,y]=k.split('/');for(const t of OFF_URL[layer])out.push(t.replace('{z}',z).replace('{x}',x).replace('{y}',y))}return out};
+const curBase=()=>{const b=LS.get('rafiq.base','topo');return OFF_URL[b]?b:'gen'};
+function offPlan(kind){const layer=off.layer||curBase(),per=OFF_URL[layer].length;
+  if(kind==='route'){const r=jRoute(),g=r?r.geo:(poly?poly.getLatLngs().map(l=>[l.lat,l.lng]):null);if(!g||g.length<2)return null;
+    const geo=thin(g,600);for(let z1=15;z1>=10;z1--){const k=tilesRoute(geo,8,z1);if(k.size*per<=TILE_MAX)return{kind,layer,keys:k,z1,geo,name:'طريق '+(endName('a')||'')+' ← '+(endName('b')||'')}}return null}
+  const B=map.getBounds(),b=[B.getSouth(),B.getWest(),B.getNorth(),B.getEast()],z=Math.round(map.getZoom()),z0=Math.max(5,z-2);
+  for(let z1=Math.min(16,z+4);z1>=z;z1--){const k=tilesBox(b,z0,z1);if(k.size*per<=TILE_MAX)return{kind,layer,keys:k,z0,z1,box:b,name:nearName([map.getCenter().lat,map.getCenter().lng])||'منطقة '+new Date().toLocaleDateString('ar-SA')}}
+  return{kind,layer,keys:null,z1:z,box:b}}
+const offMB=p=>p&&p.keys?Math.max(1,Math.round(p.keys.size*OFF_URL[p.layer].length*OFF_KB[p.layer]/1024)):0;
+function areaKeys(a){return a.kind==='route'?tilesRoute(a.geo,8,a.z1):tilesBox(a.box,a.z0,a.z1)}
+async function offSave(p){if(off.busy||!p||!p.keys)return;if(!('caches' in window))return toast('متصفحك ما يدعم حفظ الخرائط');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  const urls=tileUrls(p.keys,p.layer),c=await caches.open(TILES);Object.assign(off,{busy:true,done:0,total:urls.length,fail:0,stop:false});render();
+  let i=0;const worker=async()=>{while(i<urls.length&&!off.stop){const u=urls[i++];
+      try{if(!await c.match(u)){const r=await fetch(u,{mode:'cors'});if(!r.ok)throw 0;await c.put(u,r)}}catch(e){off.fail++}
+      off.done++;if(off.done%25===0)offPaint()}};
+  await Promise.all(Array.from({length:6},worker));
+  const ok=!off.stop;off.busy=false;
+  if(ok){const a={id:rnd(6),kind:p.kind,layer:p.layer,name:p.name,z0:p.kind==='route'?8:p.z0,z1:p.z1,n:urls.length,d:new Date().toLocaleDateString('ar-SA')};
+    if(p.box)a.box=p.box.map(v=>+v.toFixed(5));if(p.geo)a.geo=thin(p.geo,300).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);
+    offAreas.unshift(a);LS.set('rafiq.offAreas',JSON.stringify(offAreas));
+    if(LS.get('rafiq.esri','')!=='1'){LS.set('rafiq.esri','1');useEsri()}
+    toast(off.fail>urls.length*.2?'انحفظ جزء من الخريطة فقط، جرّب مرة ثانية والشبكة أقوى':'انحفظت الخريطة ✅ تشتغل الحين بدون نت',5000)}
+  else toast('وقفت الحفظ');render()}
+async function offDelete(a){const keep=new Set();offAreas.filter(x=>x!==a&&x.layer===a.layer).forEach(x=>areaKeys(x).forEach(k=>keep.add(k)));
+  const c=await caches.open(TILES),ks=[...areaKeys(a)].filter(k=>!keep.has(k));for(const u of tileUrls(ks,a.layer))await c.delete(u);
+  offAreas=offAreas.filter(x=>x!==a);LS.set('rafiq.offAreas',JSON.stringify(offAreas));render();toast('حذفت «'+a.name+'»')}
+function offPaint(){const b=$('ofBar');if(b){b.style.width=(off.total?off.done/off.total*100:0)+'%';S('ofTxt',off.done+' من '+off.total)}}
+function useEsri(){const swap=(old,url)=>{const on=map.hasLayer(old),l=L.tileLayer(url,{maxZoom:19,attribution:'&copy; Esri'});if(on){map.removeLayer(old);l.addTo(map).bringToBack()}return l};
+  generic=swap(generic,OFF_URL.gen[0]);topo=swap(topo,OFF_URL.topo[0])}
+if(LS.get('rafiq.esri','')==='1')useEsri();
+window.addEventListener('offline',()=>toast('انقطع الإنترنت. موقعك والتسجيل والخرائط المحفوظة شغالة',5000));
+window.addEventListener('online',()=>{toast('رجع الإنترنت');if(live.room&&!live.cli)connect()});
+
+// ================= ملف GPX =================
+function gpxStr(name,trk,wpts){const x=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])),f=v=>(+v).toFixed(6);
+  return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rafiq Almishwar - fadaa4.com" xmlns="http://www.topografix.com/GPX/1/1">\n'
+    +`<metadata><name>${x(name)}</name><time>${new Date().toISOString()}</time></metadata>\n`
+    +(wpts||[]).map(w=>`<wpt lat="${f(w[0])}" lon="${f(w[1])}"><name>${x(w[2])}</name>${w[3]?`<desc>${x(w[3])}</desc>`:''}</wpt>\n`).join('')
+    +(trk&&trk.length>1?`<trk><name>${x(name)}</name><trkseg>\n`+trk.map(p=>`<trkpt lat="${f(p[0])}" lon="${f(p[1])}">${p[2]?`<time>${new Date(p[2]).toISOString()}</time>`:''}</trkpt>`).join('\n')+'\n</trkseg></trk>\n':'')+'</gpx>\n'}
+async function saveGpx(name,trk,wpts){if((!trk||trk.length<2)&&!(wpts&&wpts.length))return toast('ما فيه مسار أو نقاط أصدّرها');
+  const fn=(String(name||'rafiq').replace(/[\\/:*?"<>|#&'%]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'rafiq')+'.gpx',type='application/gpx+xml',blob=new Blob([gpxStr(name,trk,wpts)],{type});
+  try{const fl=new File([blob],fn,{type});if(isPhone&&navigator.canShare&&navigator.canShare({files:[fl]})){await navigator.share({files:[fl],title:fn});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast('نزّلت الملف '+fn)}
+function curGeo(){const r=jRoute();if(r)return r.geo;if(poly&&mode!=='line')return poly.getLatLngs().map(l=>[l.lat,l.lng]);return pts}
+const ptsWpts=()=>pts.length?[[pts[0][0],pts[0][1],endName('a')||'البداية'],...pts.slice(1,-1).map((p,i)=>[p[0],p[1],'نقطة '+(i+1)]),...(pts.length>1?[[pts[pts.length-1][0],pts[pts.length-1][1],endName('b')||'الوجهة']]:[])]:[];
+
+// ================= نقاط الربع =================
+const POI_T={camp:['⛺','مخيم'],sand:['🏜️','تغريز / رمل ناعم'],water:['💧','ماء'],fuel:['⛽','محطة وقود'],danger:['⚠️','خطر'],view:['📸','منظر حلو'],pin:['📍','نقطة']};
+const poiDraft={k:'camp',n:''};
+const poiIcon=p=>L.divIcon({className:'',html:`<div class="poimk ${p.k}"><b><i>${POI_T[p.k][0]}</i></b>${p.n?`<span>${esc(p.n)}</span>`:''}</div>`,iconSize:null,iconAnchor:[17,36]});
+function upsertPoi(id,d){const la=+d.la,ln=+d.ln;if(!isFinite(la)||!isFinite(ln)||!POI_T[d.k])return;const prev=live.pois.get(id);
+  const p={id,k:d.k,n:String(d.n||'').slice(0,60),la,ln,by:String(d.by||'').slice(0,24),from:String(d.from||''),t:+d.t||Date.now(),mk:prev&&prev.mk};
+  if(!p.mk){p.mk=L.marker([la,ln],{icon:poiIcon(p),zIndexOffset:700}).addTo(map);p.mk.on('click',()=>poiPop(id))}else{p.mk.setLatLng([la,ln]);p.mk.setIcon(poiIcon(p))}
+  live.pois.set(id,p);if(!prev&&p.from!==myId&&live.joined&&Date.now()-p.t<6e5)toast((p.by||'أحد الربع')+' أضاف: '+POI_T[p.k][0]+' '+(p.n||POI_T[p.k][1]),5000);refresh(true)}
+function removePoi(id){const p=live.pois.get(id);if(p){map.removeLayer(p.mk);live.pois.delete(id);refresh(true)}}
+function poiPop(id){const p=live.pois.get(id);if(!p)return;const box=document.createElement('div');box.className='pop';
+  box.innerHTML=`<b>${POI_T[p.k][0]} ${esc(POI_T[p.k][1])}</b>${p.n?'<br>'+esc(p.n):''}<br><small>${esc(p.by||'')} · ${ago(p.t)}${myPos?' · '+esc(fmtD(hav(myPos,[p.la,p.ln]))):''}</small>`;
+  if(myPos){const g=document.createElement('button');g.textContent='دلّني';g.onclick=()=>{map.closePopup();routeTo(myPos,[p.la,p.ln],POI_T[p.k][1]+(p.n?' · '+p.n:''))};box.appendChild(g)}
+  if(p.from===myId||live.owner){const x=document.createElement('button');x.textContent='احذفها';x.onclick=()=>{map.closePopup();removePoi(id);pub('p/'+id,null);toast('حذفت النقطة')};box.appendChild(x)}
+  L.popup().setLatLng([p.la,p.ln]).setContent(box).openOn(map)}
+function addPoi(ll){const id=rnd(8),d={k:poiDraft.k,n:poiDraft.n.trim().slice(0,60),la:+ll[0].toFixed(6),ln:+ll[1].toFixed(6),by:myName(),from:myId,t:Date.now()};
+  upsertPoi(id,d);pub('p/'+id,d);poiDraft.n='';setView('trip');toast('أضفت '+POI_T[d.k][0]+' '+(d.n||POI_T[d.k][1])+' وبيشوفها الربع')}
+function pickHintTx(t){const h=$('pickHint');if(h)h.lastChild.textContent=t}
+
+// ================= تنبيهات الربع: الابتعاد والتوقف وانقطاع الإرسال =================
+let gal=LSj('rafiq.galert',{far:3000,stop:15});if(!gal||typeof gal!=='object')gal={far:3000,stop:15};
+const me={anchor:null,mvT:Date.now(),far:false};
+function trackMove(o,p,t){if(!o.anchor||hav(o.anchor,p)>60){o.anchor=p.slice();o.mvT=t}}
+function galert(msg){toast(msg,8000);buzz([250,100,250]);if(drv.on)say(msg)}
+function groupCheck(){if(!live.joined)return;const now=Date.now();if(myPos)trackMove(me,myPos,now);
+  const ppl=[...live.members.values()].filter(m=>now-m.t<6e5).map(m=>({o:m,p:[m.la,m.ln],n:m.n}));if(myPos)ppl.push({o:me,p:myPos,n:null});
+  for(const m of live.members.values()){const stale=now-m.t>6e5;if(stale&&!m.lost&&!m.s){m.lost=true;galert('انقطع إرسال موقع '+m.n+' من '+fmtLeft(now-m.t)+'. آخر مكان له '+(nearName([m.la,m.ln])||'على الخريطة'))}else if(!stale)m.lost=false}
+  if(gal.far&&ppl.length>=2)for(const x of ppl){let dn=Infinity;for(const y of ppl)if(y!==x)dn=Math.min(dn,hav(x.p,y.p));
+    if(!x.o.far&&dn>gal.far){x.o.far=true;galert(x.n?x.n+' ابتعد عن الربع، أقرب واحد له على بعد '+fmtD(dn):'انتبه! ابتعدت عن الربع، أقربهم لك على بعد '+fmtD(dn))}else if(x.o.far&&dn<gal.far*.7)x.o.far=false}
+  if(gal.stop){const someMoving=ppl.some(x=>now-(x.o.mvT||now)<3e5);
+    for(const m of live.members.values()){if(now-m.t>6e5||!m.mvT)continue;const st=now-m.mvT>=gal.stop*6e4,away=!myPos||hav(myPos,[m.la,m.ln])>500;
+      if(st&&away&&someMoving&&!m.stopA){m.stopA=true;galert(m.n+' واقف من '+fmtLeft(now-m.mvT)+(myPos?' وبعيد عنك '+fmtD(hav(myPos,[m.la,m.ln])):'')+'. تطمّن عليه')}else if(!st)m.stopA=false}}}
+function memBadge(m){const now=Date.now();if(now-m.t>6e5)return'<em class="mb lost">انقطع</em>';if(m.far)return'<em class="mb far">بعيد</em>';if(m.mvT&&now-m.mvT>=Math.max(10,gal.stop||15)*6e4)return'<em class="mb stop">واقف '+fmtLeft(now-m.mvT)+'</em>';return''}
+
+// ================= طوارئ =================
+const sosLink=()=>myPos?'https://maps.google.com/?q='+myPos[0].toFixed(6)+','+myPos[1].toFixed(6):'';
+const sosMsg=()=>`🆘 ${myName()?myName()+' ':''}يحتاج مساعدة!\nموقعي: ${sosLink()}${myAcc?'\nالدقة تقريباً '+Math.round(myAcc)+' م':''}${nearName(myPos)?'\nقرب: '+nearName(myPos):''}\n(من رفيق المشوار)`;
+function sosOn(){live.sos=true;live.sending=true;maybeSend(true);buzz([300,120,300]);refresh(true)}
+
+// ================= القيادة الليلية =================
+function setNight(on){drv.night=on;document.body.classList.toggle('drvnight',!!on);const b=$('dvNight');if(b)b.textContent=on?'☀️ نهاري':'🌙 ليلي'}
 
 // ================= البداية =================
 render();loadNames();
