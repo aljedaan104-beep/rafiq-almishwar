@@ -228,7 +228,7 @@ dialog .btns div{display:flex;gap:8px}
 <div><h3>🏠 الصفحة الرئيسية</h3><p>واجهة الشركة في شاشة واحدة: الشعار، بوابات الأنظمة، شريط شركاء النجاح المتحرك، وبيانات التواصل والسجل التجاري. سماء نجوم مرسومة بـ Canvas تتفاعل مع حركة المؤشر، ويظهر جرس المستودع على جهاز المالك فقط.</p></div>
 <div><h3>🧾 المحاسبة</h3><p>أكبر الأنظمة: المستخلصات والفواتير والمصاريف والعقود. فواتير ضريبية برمز QR وفق صيغة هيئة الزكاة (ترميز TLV)، وكتابة المبالغ بالحروف (التفقيط)، وتصدير PDF وExcel، ورسوم بيانية، ومرفقات. الحفظ تلقائي على الخادم مع نسخة على الجهاز، ونظام رقم إصدار يكشف التعارض إذا عدّل شخصان في نفس الوقت. المستخدمون بالبريد وكلمة المرور، والمالك يضيف المحاسب ويحذفه.</p></div>
 <div><h3>👷 متابعة الفريق</h3><p>الحضور والمواقع وسجل التحركات وقت الدوام. الإدارة تدخل بحسابها، والموظف يفتح رابطاً خاصاً به برمز سري دون حساب، فيُرسل موقعه أثناء الدوام. تظهر المواقع على خريطة Leaflet، وتُحفظ في جداول المتابعة عبر دوال آمنة على الخادم.</p></div>
-<div><h3>🏔️ رفيق المشوار</h3><p>خرائط البر ومواقع المجموعة والرجوع الآمن. يعمل بالكامل داخل الجوال دون قاعدة البيانات، وتُشارَك الرحلة عبر روابط، مع تشفير بيانات المشاركة بـ AES-GCM. فيه خريطة تضاريس للبر، وتتبع حي للموقع، وإبقاء الشاشة مضيئة.</p></div>
+<div><h3>🏔️ رفيق المشوار</h3><p><b>انتقل في ديسمبر 2026 لعنوانه الخاص rafiqalmishwar.com ومستودع مستقل على GitHub؛ والعنوان القديم fadaa4.com/trip.html يحوّل له مع المحفوظات.</b> خرائط البر ومواقع المجموعة والرجوع الآمن. يعمل بالكامل داخل الجوال دون قاعدة البيانات، وتُشارَك الرحلة عبر روابط، مع تشفير بيانات المشاركة بـ AES-GCM. فيه خريطة تضاريس للبر، وتتبع حي للموقع، وإبقاء الشاشة مضيئة.</p></div>
 <div><h3>🔔 مستودع التجديدات والمعلومات</h3><p>للمالك فقط: عدّاد أيام لكل تجديد بألوان التحذير، والتاريخ ميلادي وهجري، وزر «جدّدته»، وتصدير المواعيد لتقويم الجوال، ومعلومات الشركة بنسخ بلمسة، وروابط سريعة، وملاحظات. بياناته ملف JSON في مخزن Supabase الخاص.</p></div>
 </div>
 
@@ -468,6 +468,11 @@ sb.auth.getSession().then(function(s){
   // تعبئة بند الاستضافة لمن حُفظت بياناته قبل معرفة المزوّد
   var mig=false;D.renew.forEach(function(r){if(r.name==='استضافة الموقع'&&!r.by&&!r.date&&!r.free){r.by='GitHub Pages';r.cost='مجانية';r.free=true;r.url='https://github.com/aljedaan104-beep/rafiq-almishwar';r.note=HOSTNOTE;mig=true}});
   if(!D.renew.some(function(r){return r.by==='Supabase'})){var hi=D.renew.findIndex(function(r){return r.name==='استضافة الموقع'});D.renew.splice(hi<0?D.renew.length:hi+1,0,dbItem());mig=true}
+  // رفيق المشوار انتقل لدومين خاص (11 ديسمبر 2026)
+  if(!D.renew.some(function(r){return /rafiqalmishwar/.test(r.name)})){D.renew.splice(1,0,
+    {id:uid(),name:'الدومين rafiqalmishwar.com (رفيق المشوار)',by:'Cloudflare',date:'2027-12-11',cost:'',auto:false,url:'https://dash.cloudflare.com/',note:'اشتُري في 11 ديسمبر 2026. التاريخ محسوب على سنة واحدة، تأكد منه في Cloudflare › Domain Registration وفعّل التجديد التلقائي. إذا انتهى يتوقف رفيق المشوار عند كل الأهل والأصدقاء.'},
+    {id:uid(),name:'استضافة رفيق المشوار',by:'GitHub Pages',date:'',cost:'مجانية',auto:false,free:true,url:'https://github.com/aljedaan104-beep/rafiqalmishwar',note:'ملفات رفيق المشوار في مستودع مستقل على GitHub وتُنشر مجاناً. مفتاح TomTom للزحمة لازم يبقى مسموحاً فيه نطاق rafiqalmishwar.com.'});
+    D.links.push({id:uid(),k:'رفيق المشوار',v:'https://rafiqalmishwar.com/'},{id:uid(),k:'ملفات رفيق المشوار على GitHub',v:'https://github.com/aljedaan104-beep/rafiqalmishwar'});mig=true}
   if(mig)push();D.notes=D.notes||'';cacheLocal();render()})
 .catch(function(e){if(e&&e.h)return;var c=ls(LKEY);
   if(c){try{D=JSON.parse(c);render();setPill('بدون اتصال – نسخة الجهاز','err');return}catch(x){}}
