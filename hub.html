@@ -473,6 +473,9 @@ sb.auth.getSession().then(function(s){
     {id:uid(),name:'الدومين rafiqalmishwar.com (رفيق المشوار)',by:'Cloudflare',date:'2027-12-11',cost:'',auto:false,url:'https://dash.cloudflare.com/',note:'اشتُري في 11 ديسمبر 2026. التاريخ محسوب على سنة واحدة، تأكد منه في Cloudflare › Domain Registration وفعّل التجديد التلقائي. إذا انتهى يتوقف رفيق المشوار عند كل الأهل والأصدقاء.'},
     {id:uid(),name:'استضافة رفيق المشوار',by:'GitHub Pages',date:'',cost:'مجانية',auto:false,free:true,url:'https://github.com/aljedaan104-beep/rafiqalmishwar',note:'ملفات رفيق المشوار في مستودع مستقل على GitHub وتُنشر مجاناً. مفتاح TomTom للزحمة لازم يبقى مسموحاً فيه نطاق rafiqalmishwar.com.'});
     D.links.push({id:uid(),k:'رفيق المشوار',v:'https://rafiqalmishwar.com/'},{id:uid(),k:'ملفات رفيق المشوار على GitHub',v:'https://github.com/aljedaan104-beep/rafiqalmishwar'});mig=true}
+  // مفتاح Claude لمساعد «رفيق» (12 ديسمبر 2026)
+  if(!D.renew.some(function(r){return /Claude/.test(r.name)})){D.renew.splice(2,0,
+    {id:uid(),name:'مفتاح Claude لمساعد «رفيق» (RAFIQ)',by:'Anthropic Claude Console',date:'2027-01-11',cost:'حسب الاستخدام',auto:false,url:'https://console.anthropic.com/settings/keys',note:'المفتاح ينتهي 11 يناير 2027. قبلها أنشئ مفتاح جديد وحطه في Cloudflare › rafiq › Settings › Variables and Secrets › ANTHROPIC_API_KEY. وتابع الرصيد من Billing.'});mig=true}
   if(mig)push();D.notes=D.notes||'';cacheLocal();render()})
 .catch(function(e){if(e&&e.h)return;var c=ls(LKEY);
   if(c){try{D=JSON.parse(c);render();setPill('بدون اتصال – نسخة الجهاز','err');return}catch(x){}}
