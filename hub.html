@@ -150,6 +150,7 @@ dialog .btns div{display:flex;gap:8px}
 .rp-g dt{padding:9px 14px;font-weight:600;color:#0048aa;border-top:1px solid #eee4cc;background:#f6f9fd}
 .rp-g dd{margin:0;padding:9px 14px;border-top:1px solid #eee4cc}
 #rp .rp-bar .btn{white-space:nowrap}
+#rpGuide .rp-t{display:block;overflow-x:auto;max-width:100%}#rpGuide code{word-break:break-all}#rpGuide a{color:#0048aa;font-weight:600}#rpGuide ol,#rpGuide ul{padding-inline-start:22px}
 @media (max-width:600px){#rp .rp-bar{padding:8px 10px}#rp .rp-bar b{font-size:14px;white-space:nowrap}#rp .rp-bar .btn{padding:8px 12px;font-size:13.5px}.rp-g{grid-template-columns:1fr}.rp-g dd{border-top:0;padding-top:0}.rp-t{font-size:13.5px}.rp-t td:first-child{white-space:normal}}
 @media print{body>*:not(#rp){display:none!important}#rp{position:static;display:block!important;background:#fff}#rp .rp-bar{display:none}#rp .rp-in{padding:0}
   .rp-t,.rp-sys>div,.rp-g{box-shadow:none;border:1px solid #ddd}#rp h2{break-after:avoid}.rp-t tr,.rp-sys>div{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -160,7 +161,7 @@ dialog .btns div{display:flex;gap:8px}
 <div class="wrap" id="app"><div class="msg"><h2>لحظة…</h2><p>جاري التحقق من الدخول</p></div></div>
 <dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
 <div class="toast" id="toast"></div>
-<div id="rp" role="dialog" aria-label="تقرير بناء النظام"><div class="rp-bar"><b>تقرير بناء النظام</b><div><button class="btn p" id="rpPrint">🖨️ طباعة / PDF</button><button class="btn s" id="rpClose" style="color:#fff">✕ إغلاق</button></div></div><div class="rp-in">
+<div id="rp" role="dialog" aria-label="تقرير بناء النظام"><div class="rp-bar"><b id="rpTitle">تقرير بناء النظام</b><div><button class="btn p" id="rpPrint">🖨️ طباعة / PDF</button><button class="btn s" id="rpClose" style="color:#fff">✕ إغلاق</button></div></div><div class="rp-in" id="rpMain">
 <div class="rp-head">
   <div><small>تقرير تقني · ديسمبر 2026</small><h1>كيف بُني نظام الفضاء الرابع — من أ إلى ي</h1>
   <p>اللغات والأدوات والخدمات التي يقوم عليها موقع fadaa4.com بأنظمته الأربعة، مكتوبة بلغة واضحة لصاحب الشركة.</p></div>
@@ -287,7 +288,84 @@ dialog .btns div{display:flex;gap:8px}
 <dt>ي — يوم الانتهاء، العدّ التنازلي (Countdown)</dt><dd>حساب الأيام المتبقية لكل تجديد ابتداءً من تاريخ اليوم.</dd>
 </dl>
 
-</div></div>
+</div><div class="rp-in" id="rpGuide" hidden>
+<div class="rp-head">
+  <div><small>دليل تشغيل · ديسمبر 2026</small><h1>رفيق المشوار: الحسابات والمفاتيح والإعدادات</h1>
+  <p>كل اللي ربطناه لتشغيل rafiqalmishwar.com خطوة بخطوة، مع الروابط، عشان ترجع له وقت التجديد أو لو تعطّل شي.</p></div>
+</div>
+
+<h2>١. الصورة الكاملة</h2>
+<table class="rp-t"><tr><th>الجزء</th><th>وين موجود</th><th>التكلفة</th></tr>
+<tr><td>الموقع نفسه</td><td>GitHub: <code>aljedaan104-beep/rafiqalmishwar</code> وينشر تلقائياً على GitHub Pages</td><td>مجاني</td></tr>
+<tr><td>الدومين <code>rafiqalmishwar.com</code></td><td>Cloudflare (اشتُري 11 ديسمبر 2026)</td><td>تجديد سنوي</td></tr>
+<tr><td>الزحمة والطرق</td><td>TomTom (مفتاح مقيّد على النطاقات)</td><td>مجاني بحدود</td></tr>
+<tr><td>خرائط قوقل</td><td>Google Cloud › Map Tiles API</td><td>مجاني لين 100 ألف شهرياً</td></tr>
+<tr><td>المساعد الذكي «رفيق»</td><td>Claude Console + وسيط Cloudflare Worker اسمه <code>rafiq</code></td><td>حسب الاستخدام (رصيد مشحون)</td></tr>
+<tr><td>الطقس، الأسماء، الرمال، الكاميرات</td><td>Open-Meteo وOpenStreetMap</td><td>مجاني</td></tr>
+</table>
+<p>والعنوان القديم <code>fadaa4.com/trip.html</code> يحوّل تلقائياً للجديد وينقل محفوظات الزائر.</p>
+
+<h2>٢. الدومين والاستضافة</h2>
+<h3>سجلات DNS في Cloudflare (الدومين rafiqalmishwar.com)</h3>
+<table class="rp-t"><tr><th>النوع</th><th>الاسم</th><th>القيمة</th></tr>
+<tr><td>A</td><td>@</td><td><code>185.199.108.153</code></td></tr><tr><td>A</td><td>@</td><td><code>185.199.109.153</code></td></tr>
+<tr><td>A</td><td>@</td><td><code>185.199.110.153</code></td></tr><tr><td>A</td><td>@</td><td><code>185.199.111.153</code></td></tr>
+<tr><td>CNAME</td><td>www</td><td><code>aljedaan104-beep.github.io</code></td></tr></table>
+<p>⚠️ كلها <b>DNS only</b> (سحابة رمادية). لا تحوّلها لـ Proxied، وإلا يتعطّل الموقع.</p>
+<h3>إعدادات GitHub Pages</h3>
+<p>المستودع rafiqalmishwar › Settings › Pages: <b>Deploy from a branch</b> · <b>main</b> · <b>/ (root)</b> · Custom domain <code>rafiqalmishwar.com</code> · <b>Enforce HTTPS</b> مفعّل.</p>
+<p>🔗 <a href="https://github.com/aljedaan104-beep/rafiqalmishwar/settings/pages" target="_blank" rel="noopener">إعدادات Pages</a> · <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare</a></p>
+
+<h2>٣. TomTom (الزحمة والطرق البديلة)</h2>
+<ol><li>المفتاح مكتوب داخل الموقع، ومحمي بقائمة النطاقات المسموحة.</li>
+<li>النطاقات المسموحة لازم تكون: <code>fadaa4.com, rafiqalmishwar.com, www.rafiqalmishwar.com</code></li>
+<li>إذا اختفت الزحمة فجأة: ادخل لوحة TomTom › المفتاح › ✏️ وتأكد من النطاقات ثم <b>Save Key</b>.</li></ol>
+<p>🔗 <a href="https://developer.tomtom.com/user/login" target="_blank" rel="noopener">دخول TomTom</a></p>
+
+<h2>٤. خرائط قوقل (Map Tiles API)</h2>
+<ol><li>المفتاح في Google Cloud › APIs &amp; Services › Credentials، واسمه <code>rafiq-maps</code>.</li>
+<li><b>القيود</b> (لا تشيلها أبداً): Websites: <code>rafiqalmishwar.com/*</code> و<code>www.rafiqalmishwar.com/*</code> · API: <b>Map Tiles API</b> فقط.</li>
+<li><b>السقف اليومي:</b> 2D Tile requests per day = <b>3000</b>، عشان تبقى مجانية 100٪.</li>
+<li>بعد 100 ألف شهرياً: 0.60 دولار لكل ألف (≈ 2.25 ريال).</li>
+<li>إذا قوقل ما اشتغلت كخريطة أساسية، التطبيق يفتحها كنافذة تلقائياً.</li></ol>
+<p>🔗 <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">المفاتيح</a> · <a href="https://console.cloud.google.com/apis/api/tile.googleapis.com/quotas" target="_blank" rel="noopener">السقف اليومي</a> · <a href="https://console.cloud.google.com/apis/library/tile.googleapis.com" target="_blank" rel="noopener">تفعيل Map Tiles API</a> · <a href="https://console.cloud.google.com/billing/budgets" target="_blank" rel="noopener">تنبيه الميزانية</a></p>
+
+<h2>٥. المساعد الذكي «رفيق»</h2>
+<h3>كيف يشتغل</h3>
+<p>سؤالك يروح من الموقع إلى الوسيط <code>rafiq.aljedaan104.workers.dev</code> على Cloudflare، والوسيط يضيف المفتاح السري ويرسل لـ Claude (نموذج Haiku 5.5). المفتاح ما يظهر في الموقع أبداً.</p>
+<h3>أ) Claude Console</h3>
+<ul><li>الحساب: Individual · الرصيد المشحون 5 دولار · <b>Auto-reload مطفي</b> (يوقف لما يخلص الرصيد بدون أي خصم زيادة).</li>
+<li>المفتاح: اسمه <b>RAFIQ</b> ويبدأ بـ <code>sk-ant-usr-</code> · <b>ينتهي 11 يناير 2027</b>.</li>
+<li>التكلفة التقريبية: السؤال ≈ عُشر سنت، يعني ألف سؤال ≈ 4 ريال. البحث في الإنترنت 10 دولار لكل ألف بحث (محدود ببحثين للسؤال).</li>
+<li>تتابع الصرف من صفحة Keys (خانة Cost) أو Spending &amp; usage.</li></ul>
+<p>🔗 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">المفاتيح</a> · <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">الرصيد</a> · <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener">حد الصرف</a></p>
+<h3>ب) الوسيط في Cloudflare (Worker اسمه rafiq)</h3>
+<ul><li>الكود: ملف <code>worker/rafiq-ai.js</code> في مستودع rafiqalmishwar (الإصدار 2).</li>
+<li>السر: <b>Settings › Variables and Secrets</b> › النوع <b>Secret</b> · الاسم <code>ANTHROPIC_API_KEY</code>.</li>
+<li>الحماية: يقبل من rafiqalmishwar.com فقط · 20 سؤال في الدقيقة لكل جهاز · النموذج وطول الرد ثابتين.</li></ul>
+<p>🔗 <a href="https://dash.cloudflare.com/?to=/:account/workers/services/edit/rafiq/production" target="_blank" rel="noopener">تعديل الكود</a> · <a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/rafiq/production/settings" target="_blank" rel="noopener">الإعدادات والسر</a> · <a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/rafiq/production/observability/logs" target="_blank" rel="noopener">السجلات (Logs)</a></p>
+<h3>ج) تجديد مفتاح Claude (قبل 11 يناير 2027)</h3>
+<ol><li>Claude Console › Keys › <b>Create key</b> › <b>Somewhere else</b> › الاسم <code>rafiq</code> › انسخ المفتاح كامل.</li>
+<li>Cloudflare › rafiq › Settings › Variables and Secrets › ✏️ على <code>ANTHROPIC_API_KEY</code> › الصق الجديد › <b>Deploy</b>.</li>
+<li>جرّب سؤال في الموقع، ثم احذف المفتاح القديم من Claude Console.</li></ol>
+
+<h2>٦. لو صار عطل</h2>
+<table class="rp-t"><tr><th>المشكلة</th><th>الحل</th></tr>
+<tr><td>التحديث الجديد ما ظهر</td><td>قفل الصفحة وافتحها مرتين. وإذا كان مضاف للشاشة الرئيسية، قفله من التطبيقات المفتوحة.</td></tr>
+<tr><td>تنبيه «رفيق ما اشتغل (HTTP 401)»</td><td>المفتاح غلط أو منتهي: جدّده (البند ٥-ج).</td></tr>
+<tr><td>«رفيق ما اشتغل (HTTP 400 … credit)»</td><td>الرصيد خلص: اشحن من Billing.</td></tr>
+<tr><td>«ANTHROPIC_API_KEY غير موجود»</td><td>السر انحذف من Cloudflare: أضفه من جديد.</td></tr>
+<tr><td>«رفيق ما اشتغل (HTTP 429)»</td><td>أسئلة كثيرة بسرعة: انتظر دقيقة.</td></tr>
+<tr><td>جواب عادي بدون «✨ رفيق»</td><td>الوسيط ما رد: افتح السجلات (Logs) وشوف آخر سطر.</td></tr>
+<tr><td>الزحمة ما تطلع</td><td>تأكد من نطاقات مفتاح TomTom (البند ٣).</td></tr>
+<tr><td>قوقل تفتح كنافذة بدل خريطة أساسية</td><td>تأكد إن Map Tiles API مفعّل وقيود المفتاح صحيحة وما وصل السقف اليومي.</td></tr>
+<tr><td>الموقع كله ما يفتح</td><td>تأكد إن الدومين ما انتهى في Cloudflare، وسجلات DNS رمادية (البند ٢).</td></tr></table>
+
+<h2>٧. مواعيد التجديد</h2>
+<ul><li><b>مفتاح Claude:</b> 11 يناير 2027.</li><li><b>دومين rafiqalmishwar.com:</b> ديسمبر 2027 (فعّل التجديد التلقائي في Cloudflare).</li><li><b>رصيد Claude:</b> تابعه شهرياً.</li></ul>
+<p>كل هذي المواعيد مسجّلة أيضاً في «التجديدات» أعلى هذي الصفحة.</p>
+</div>
+</div>
 
 <script>
 (function(){
@@ -397,7 +475,7 @@ function render(){
   D.links.forEach(function(l){h+='<a href="'+esc(l.v)+'" target="_blank" rel="noopener">↗ '+esc(l.k)+'<button class="edit-mini" data-a="editL" data-id="'+l.id+'">✎</button></a>'});
   h+='</div></section>';
 
-  h+='<section><div class="sh"><h2>تقارير</h2></div><button class="rcard" data-a="report"><span class="big">📘</span><span><b>تقرير بناء النظام — من أ إلى ي</b><span>لغات البرمجة والمكتبات والخدمات والأمان، وكل نظام بالتفصيل</span></span></button></section>';
+  h+='<section><div class="sh"><h2>تقارير</h2></div><button class="rcard" data-a="report"><span class="big">📘</span><span><b>تقرير بناء النظام — من أ إلى ي</b><span>لغات البرمجة والمكتبات والخدمات والأمان، وكل نظام بالتفصيل</span></span></button><button class="rcard" data-a="guide"><span class="big">🧭</span><span><b>دليل رفيق المشوار: الحسابات والمفاتيح</b><span>الدومين، TomTom، خرائط قوقل، المساعد «رفيق»، التجديد وحل الأعطال</span></span></button></section>';
   h+='<section><div class="sh"><h2>ملاحظات</h2></div><textarea class="notes" id="notes" placeholder="أي شيء تريد تتذكره…">'+esc(D.notes)+'</textarea></section>';
   app.innerHTML=h;
   document.getElementById('notes').addEventListener('input',function(e){D.notes=e.target.value;save()});
@@ -436,7 +514,7 @@ app.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(!
   else if(a==='ics')ics(by('renew'));
   else if(a==='renewed'){var r=by('renew'),y=prompt('ممتاز! كم سنة جدّدت؟',1);if(!y)return;y=parseInt(y,10)||1;var d=pd(r.date);d.setFullYear(d.getFullYear()+y);
     r.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');save();render();toast('تم: الانتهاء الجديد '+GF.format(d))}
-  else if(a==='report'){document.getElementById('rp').classList.add('on');document.getElementById('rp').scrollTop=0;document.body.style.overflow='hidden'}
+  else if(a==='report'||a==='guide'){var G=a==='guide';document.getElementById('rpMain').hidden=G;document.getElementById('rpGuide').hidden=!G;document.getElementById('rpTitle').textContent=G?'دليل رفيق المشوار':'تقرير بناء النظام';document.getElementById('rp').classList.add('on');document.getElementById('rp').scrollTop=0;document.body.style.overflow='hidden'}
   else if(a==='addI')openKV('info',null,'معلومة جديدة');
   else if(a==='editI')openKV('info',by('info'),'تعديل المعلومة');
   else if(a==='addL')openKV('links',null,'رابط جديد',1);
