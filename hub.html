@@ -290,7 +290,7 @@ dialog .btns div{display:flex;gap:8px}
 
 </div><div class="rp-in" id="rpGuide" hidden>
 <div class="rp-head">
-  <div><small>دليل تشغيل · ديسمبر 2026</small><h1>رفيق المشوار: الحسابات والمفاتيح والإعدادات</h1>
+  <div><small>دليل تشغيل · آخر تحديث 12 ديسمبر 2026</small><h1>رفيق المشوار: الحسابات والمفاتيح والإعدادات</h1>
   <p>كل اللي ربطناه لتشغيل rafiqalmishwar.com خطوة بخطوة، مع الروابط، عشان ترجع له وقت التجديد أو لو تعطّل شي.</p></div>
 </div>
 
@@ -301,7 +301,9 @@ dialog .btns div{display:flex;gap:8px}
 <tr><td>الزحمة والطرق</td><td>TomTom (مفتاح مقيّد على النطاقات)</td><td>مجاني بحدود</td></tr>
 <tr><td>خرائط قوقل</td><td>Google Cloud › Map Tiles API</td><td>مجاني لين 100 ألف شهرياً</td></tr>
 <tr><td>المساعد الذكي «رفيق»</td><td>Claude Console + وسيط Cloudflare Worker اسمه <code>rafiq</code></td><td>حسب الاستخدام (رصيد مشحون)</td></tr>
-<tr><td>الطقس، الأسماء، الرمال، الكاميرات</td><td>Open-Meteo وOpenStreetMap</td><td>مجاني</td></tr>
+<tr><td>الطقس، الأسماء، الرمال، الكاميرات</td><td>Open-Meteo وOpenStreetMap (عبر خوادم Overpass)</td><td>مجاني</td></tr>
+<tr><td>الخريطة الأساسية «حديثة»</td><td>OpenFreeMap (خريطة متجهية بأسماء عربية)</td><td>مجاني بدون مفتاح</td></tr>
+<tr><td>طبقتك الخاصة للكاميرات ونقاط التفتيش وبلاغات الربع</td><td>GIS Cloud + الوسيط <code>rafiq</code></td><td>مجاني (حد 10 آلاف نقطة)</td></tr>
 </table>
 <p>والعنوان القديم <code>fadaa4.com/trip.html</code> يحوّل تلقائياً للجديد وينقل محفوظات الزائر.</p>
 
@@ -340,8 +342,9 @@ dialog .btns div{display:flex;gap:8px}
 <li>تتابع الصرف من صفحة Keys (خانة Cost) أو Spending &amp; usage.</li></ul>
 <p>🔗 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">المفاتيح</a> · <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">الرصيد</a> · <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener">حد الصرف</a></p>
 <h3>ب) الوسيط في Cloudflare (Worker اسمه rafiq)</h3>
-<ul><li>الكود: ملف <code>worker/rafiq-ai.js</code> في مستودع rafiqalmishwar (الإصدار 2).</li>
-<li>السر: <b>Settings › Variables and Secrets</b> › النوع <b>Secret</b> · الاسم <code>ANTHROPIC_API_KEY</code>.</li>
+<ul><li>الكود: ملف <code>worker/rafiq-ai.js</code> في مستودع rafiqalmishwar (<b>الإصدار 4</b>، منشور 12 ديسمبر 2026). نسخة منه دائماً على <a href="https://rafiqalmishwar.com/worker/rafiq-ai.js" target="_blank" rel="noopener">rafiqalmishwar.com/worker/rafiq-ai.js</a>.</li>
+<li>الأسرار في <b>Settings › Variables and Secrets</b> (النوع <b>Secret</b>): <code>ANTHROPIC_API_KEY</code> للمساعد، و<code>GISCLOUD_API_KEY</code> لطبقة الكاميرات.</li>
+<li>عنده مساران: السؤال للمساعد، و<code>/gis</code> لقراءة طبقة الكاميرات وإضافة بلاغات الربع.</li>
 <li>الحماية: يقبل من rafiqalmishwar.com فقط · 20 سؤال في الدقيقة لكل جهاز · النموذج وطول الرد ثابتين.</li></ul>
 <p>🔗 <a href="https://dash.cloudflare.com/?to=/:account/workers/services/edit/rafiq/production" target="_blank" rel="noopener">تعديل الكود</a> · <a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/rafiq/production/settings" target="_blank" rel="noopener">الإعدادات والسر</a> · <a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/rafiq/production/observability/logs" target="_blank" rel="noopener">السجلات (Logs)</a></p>
 <h3>ج) تجديد مفتاح Claude (قبل 11 يناير 2027)</h3>
@@ -349,7 +352,20 @@ dialog .btns div{display:flex;gap:8px}
 <li>Cloudflare › rafiq › Settings › Variables and Secrets › ✏️ على <code>ANTHROPIC_API_KEY</code> › الصق الجديد › <b>Deploy</b>.</li>
 <li>جرّب سؤال في الموقع، ثم احذف المفتاح القديم من Claude Console.</li></ol>
 
-<h2>٦. لو صار عطل</h2>
+<h2>٦. طبقة الكاميرات ونقاط التفتيش (GIS Cloud)</h2>
+<ul><li>الخريطة: <b>رفيق المشوار: كاميرات ونقاط تفتيش</b> (رقمها 3405963) · الطبقة: <b>الكاميرات ونقاط التفتيش</b> (رقمها 8255667، جدول <code>rafiq_points</code>).</li>
+<li>الحقول: <code>kind</code> = <code>cam</code> للكاميرا أو <code>chk</code> لنقطة التفتيش · <code>name</code> الاسم · <code>speed</code> السرعة · <code>note</code> ملاحظة · <code>active</code> = <code>no</code> لإخفاء النقطة بدون حذفها.</li>
+<li>أي نقطة تضيفها أو تعدّلها تظهر في التطبيق خلال 5 دقائق تقريباً، وتدخل في تنبيهات وضع القيادة.</li>
+<li><b>بلاغات الربع:</b> زر «＋ كاميرا» في التطبيق يرسل الكاميرا للطبقة باسم «بلاغ من التطبيق + التاريخ». الحماية: من الموقع فقط، داخل المملكة فقط، 6 بلاغات بالساعة لكل جهاز، وما يتكرر بلاغ على بعد أقل من 40 م.</li>
+<li>مفتاح GIS Cloud: manager.giscloud.com › اسمك › My Account › API Access، ومحفوظ كسر <code>GISCLOUD_API_KEY</code> في الوسيط.</li></ul>
+<p>🔗 <a href="https://editor.giscloud.com/map/3405963" target="_blank" rel="noopener">فتح الطبقة في المحرر</a> · <a href="https://manager.giscloud.com" target="_blank" rel="noopener">إدارة حساب GIS Cloud</a></p>
+
+<h2>٧. النسخ الاحتياطية</h2>
+<ul><li>كل تعديل محفوظ في GitHub بتاريخه: <a href="https://github.com/aljedaan104-beep/rafiqalmishwar/commits/main" target="_blank" rel="noopener">سجل التعديلات</a>.</li>
+<li>نقطة حفظ ثابتة بتاريخ 12 ديسمبر 2026 باسم <code>backup-2026-12-12</code>، بعد المراجعة الشاملة: <a href="https://github.com/aljedaan104-beep/rafiqalmishwar/tree/backup-2026-12-12" target="_blank" rel="noopener">الكود في تلك اللحظة</a> · <a href="https://github.com/aljedaan104-beep/rafiqalmishwar/archive/refs/heads/backup-2026-12-12.zip" target="_blank" rel="noopener">تنزيله كملف مضغوط</a>.</li>
+<li>للرجوع لها: اطلب من Claude «ارجع رفيق المشوار لنسخة backup-2026-12-12».</li></ul>
+
+<h2>٨. لو صار عطل</h2>
 <table class="rp-t"><tr><th>المشكلة</th><th>الحل</th></tr>
 <tr><td>التحديث الجديد ما ظهر</td><td>قفل الصفحة وافتحها مرتين. وإذا كان مضاف للشاشة الرئيسية، قفله من التطبيقات المفتوحة.</td></tr>
 <tr><td>تنبيه «رفيق ما اشتغل (HTTP 401)»</td><td>المفتاح غلط أو منتهي: جدّده (البند ٥-ج).</td></tr>
@@ -359,9 +375,11 @@ dialog .btns div{display:flex;gap:8px}
 <tr><td>جواب عادي بدون «✨ رفيق»</td><td>الوسيط ما رد: افتح السجلات (Logs) وشوف آخر سطر.</td></tr>
 <tr><td>الزحمة ما تطلع</td><td>تأكد من نطاقات مفتاح TomTom (البند ٣).</td></tr>
 <tr><td>قوقل تفتح كنافذة بدل خريطة أساسية</td><td>تأكد إن Map Tiles API مفعّل وقيود المفتاح صحيحة وما وصل السقف اليومي.</td></tr>
+<tr><td>الكاميرات أو نقاط التفتيش ما تطلع</td><td>خوادم OpenStreetMap مزحومة أحياناً، والتطبيق ينتقل للبديل تلقائياً خلال 22 ثانية. حرّك الخريطة وانتظر شوي.</td></tr>
+<tr><td>نقاطك من GIS Cloud ما تطلع</td><td>تأكد من السر <code>GISCLOUD_API_KEY</code> في الوسيط، وإن خانة <code>kind</code> فيها <code>cam</code> أو <code>chk</code> وخانة <code>active</code> مو <code>no</code>.</td></tr>
 <tr><td>الموقع كله ما يفتح</td><td>تأكد إن الدومين ما انتهى في Cloudflare، وسجلات DNS رمادية (البند ٢).</td></tr></table>
 
-<h2>٧. مواعيد التجديد</h2>
+<h2>٩. مواعيد التجديد</h2>
 <ul><li><b>مفتاح Claude:</b> 11 يناير 2027.</li><li><b>دومين rafiqalmishwar.com:</b> ديسمبر 2027 (فعّل التجديد التلقائي في Cloudflare).</li><li><b>رصيد Claude:</b> تابعه شهرياً.</li></ul>
 <p>كل هذي المواعيد مسجّلة أيضاً في «التجديدات» أعلى هذي الصفحة.</p>
 </div>
