@@ -2016,7 +2016,7 @@ function newDoc(type,src){
   if(type==='quote'){x.subject='';x.attn='';x.validity=30;x.period='';x.payment='50% دفعة مقدمة عند التعميد، و50% عند الانتهاء والاستلام.';x.terms='الأسعار شاملة للمواد والعمالة والمعدات ما لم يُذكر خلاف ذلك.\nأي أعمال إضافية خارج نطاق العرض تُسعّر بشكل مستقل.\nيبدأ التنفيذ بعد استلام أمر التعميد والدفعة المقدمة.';}
   if(isInv(type)){x.clientVat='';x.clientAddr='';x.project='';x.pct=100;x.ret=0;x.draft=true;x.qr=true;x.showBank=true;x.contract='';
     if(type==='dinv'){x.docTitle='مسودة فاتورة';x.docTitleEn='Draft Tax Invoice';x.qr=false;}
-    if(src&&src.inv){var i=src.inv;x.client=i.client;x.project=i.project;x.pct=num(i.pct);x.ret=num(i.ret);x.items=[{desc:'أعمال المشروع رقم '+i.project+(i.notes?' – '+i.notes:''),unit:'مقطوعية',qty:1,price:num(i.gross)}];d.no=String(i.no);d.date=i.date;}}
+    if(src&&src.inv){var i=src.inv;x.client=i.client;x.project=i.project;x.pct=num(i.pct);x.ret=num(i.ret);x.items=[{desc:'أعمال المشروع رقم '+i.project+(i.notes?' – '+i.notes:''),unit:'مقطوعية',qty:1,price:num(i.gross)}];x.invId=i.id;d.no=String(i.no);d.date=i.date;}}
   if(type==='claim'){x.client=clients()[0]||'';x.project='';x.subject='مطالبة مالية';x.body=claimBody(x);x.showBank=true;}
   if(type==='receipt'){x.party='';x.amount=0;x.method='تحويل بنكي';x.ref='';x.purpose='';if(src&&src.tr){x.party=src.tr.client;x.amount=num(src.tr.amount);d.date=src.tr.date;x.purpose='دفعة من مستحقات المشاريع'+(src.tr.project?' – مشروع '+src.tr.project:'');}}
   if(type==='payment'){x.party='';x.amount=0;x.method='نقدي';x.ref='';x.purpose='';if(src&&src.ex){var e=src.ex,c=expCalc(e);x.party=e.vendor||'';x.amount=c.total;d.date=e.date;x.ref=e.ref||'';x.method=e.payMethod||'نقدي';x.purpose=e.category+' – '+e.description+(e.project?' (مشروع '+e.project+')':'');}}
@@ -2085,7 +2085,7 @@ function docEditor(m){
   if(isInv(t))F+='<div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px">'+(t==='dinv'?fck('draft','علامة «مسودة»',x.draft):'')+fck('qr','رمز QR (هيئة الزكاة)',x.qr)+fck('showBank','بيانات الحساب البنكي',x.showBank)+fck('showPct','نسبة الإنجاز',x.showPct!==false)+fta('notes','ملاحظات',x.notes,2)+bankFields(x)+'</div>';
   F+='<h3 style="margin:16px 0 8px;font-size:14px">التوقيع والختم</h3><div class="form" style="grid-template-columns:1fr 1fr">'+fi('_signer','اسم الموقّع',d.signer)+fi('_signerTitle','الصفة',d.signerTitle)+fck('_showSign','إظهار التوقيع',d.showSign)+fck('_showStamp','إظهار الختم',d.showStamp)+'</div>'+
     dl_('dlc',clients())+dl_('dlp',projects())+dl_('dlv',vendors());
-  m.innerHTML='<header class="top"><div><h1>'+esc(docName(d))+' <span class="muted" style="font-size:15px">'+esc(d.no)+'</span></h1><p>عدّل الحقول على اليمين، والمعاينة تتحدث مباشرة</p></div><div class="toolbar" style="margin:0"><button class="btn" id="dBack">→ رجوع</button><button class="btn" id="dHtml" title="ملف يُفتح في المتصفح ويُطبع بأعلى دقة">نسخة للطباعة</button><button class="btn" id="dPdf">تنزيل PDF</button><button class="btn pri" id="dSave">حفظ المستند</button>'+(S.docs.some(function(z){return z.id===d.id;})?'<button class="btn danger" id="dDel">حذف</button>':'')+(t==='dinv'&&!x.converted?'<button class="btn" id="dConv" style="background:#1e7d4f;border-color:#1e7d4f;color:#fff">'+ico('check')+' اعتماد وتحويل لفاتورة ضريبية</button>':'')+'</div></header>'+
+  m.innerHTML='<header class="top"><div><h1>'+esc(docName(d))+' <span class="muted" style="font-size:15px">'+esc(d.no)+'</span></h1><p>عدّل الحقول على اليمين، والمعاينة تتحدث مباشرة</p></div><div class="toolbar" style="margin:0"><button class="btn" id="dBack">→ رجوع</button><button class="btn" id="dHtml" title="ملف يُفتح في المتصفح ويُطبع بأعلى دقة">نسخة للطباعة</button><button class="btn" id="dPdf">تنزيل PDF</button><button class="btn pri" id="dSave">حفظ المستند</button>'+(S.docs.some(function(z){return z.id===d.id;})?'<button class="btn danger" id="dDel">حذف</button>':'')+(t==='invoice'&&!invPosted(d)?'<button class="btn" id="dPost" style="background:#1e7d4f;border-color:#1e7d4f;color:#fff">'+ico('check')+' ترحيل لقائمة الفواتير</button>':'')+(t==='invoice'&&invPosted(d)?'<span class="pill" style="align-self:center;color:#1e7d4f;font-weight:700">'+ico('ok')+' مرحّلة للفواتير</span>':'')+(t==='dinv'&&!x.converted?'<button class="btn" id="dConv" style="background:#1e7d4f;border-color:#1e7d4f;color:#fff">'+ico('check')+' اعتماد وتحويل لفاتورة ضريبية</button>':'')+'</div></header>'+
    (t==='dinv'&&x.converted?'<div class="alert o" style="margin-bottom:12px">'+ico('ok')+'<div>اعتُمدت هذه المسودة بتاريخ '+esc(x.converted.date)+' وتحوّلت إلى <b>الفاتورة الضريبية رقم '+esc(x.converted.no)+'</b> المرحّلة إلى قائمة الفواتير. أي تعديل هنا لا يغيّر الفاتورة. <a id="dOpenInv" style="cursor:pointer;font-weight:700;text-decoration:underline">فتح الفاتورة</a></div></div>':'')+
    '<div class="dedit"><div class="card dform" id="dform"><div id="wmt"></div><div id="hft"></div>'+F+'</div><div class="dprev" id="dprevWrap"><div id="page" class="a4"></div></div></div>';
   var form=$('#dform');
@@ -2115,11 +2115,42 @@ function docEditor(m){
   var dd=$('#dDel');if(dd)dd.onclick=confirmBtn(dd,function(){S.docs=S.docs.filter(function(z){return z.id!==d.id;});commit('تم حذف المستند');curDoc=null;vDocs(m);});
   $('#dPdf').onclick=function(){readForm();docPDF(d);};
   var dcv=$('#dConv');if(dcv)dcv.onclick=function(){readForm();convertDraft(d,m);};
+  var dps=$('#dPost');if(dps)dps.onclick=function(){readForm();postInvoice(d,m);};
   var doi=$('#dOpenInv');if(doi)doi.onclick=function(){var z=S.docs.find(function(q){return q.id===x.converted.docId;});if(!z){toast('الفاتورة غير موجودة في المستندات');return;}curDoc=JSON.parse(JSON.stringify(z));docEditor(m);};
   $('#dHtml').onclick=function(){readForm();saveFile(docName(d)+' '+d.no+'.html','<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(docName(d)+' '+d.no)+'</title><style>'+docFontCSS()+DOC_CSS+TINV_CSS+'body{margin:0;background:#eee}.a4{margin:0 auto}@media print{body{background:none}@page{size:A4;margin:0}}</style></head><body><div class="a4">'+fittedDoc(d)+'</div></body></html>');};
   drawItems();preview();window.addEventListener('resize',fitPage);
 }
 function nextInvNo(){var n=S.invoices.reduce(function(a,i){var v=parseInt(String(i.no).replace(/[^\d]/g,''),10);return isNaN(v)||String(i.no).indexOf('#')>=0?a:Math.max(a,v);},0);return String(n+1);}
+function invPosted(d){var x=d.data||{};return S.invoices.some(function(i){return (x.invId&&i.id===x.invId)||(String(i.no)===String(d.no)&&String(i.client||'').trim()===String(x.client||'').trim());});}
+// ترحيل فاتورة ضريبية منشأة من «المستندات» إلى قائمة الفواتير، فتدخل في كشف الحساب والتقارير والمستحقات
+function postInvoice(d,m){
+  var x=d.data,c=itemsCalc(x),O=owners(),cl=String(x.client||'');
+  var guess=O.filter(function(o){return o&&cl.toUpperCase().indexOf(String(o).toUpperCase())>=0;})[0]||O[0]||'';
+  var md=modal('<h2>ترحيل الفاتورة الضريبية لقائمة الفواتير</h2>'+
+   '<p class="muted" style="margin:-6px 0 14px;font-size:13px">تُضاف الفاتورة لقائمة «الفواتير» بنفس الرقم والقيمة، فتدخل في كشف الحساب والتقارير والمستحقات.</p>'+
+   '<div class="form"><label>رقم الفاتورة<input id="cvNo" value="'+esc(/^\d+$/.test(String(d.no||''))?d.no:nextInvNo())+'"></label><label>تاريخ الفاتورة<input id="cvDate" type="date" value="'+esc(d.date||today())+'"></label>'+
+   '<label>مالك المشروع<select id="cvOwner">'+O.map(function(o){return '<option '+(o===guess?'selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></label>'+
+   '<label>المشروع<input id="cvProj" value="'+esc(x.project||'')+'"></label><label class="full">العميل<input id="cvClient" value="'+esc(x.client||'')+'"></label></div>'+
+   '<div class="calc"><div><span>قيمة الأعمال قبل الضريبة</span><b>'+f(c.sub-c.disc)+'</b></div><div><span>نسبة الإنجاز</span><b>'+(x.pct===''||x.pct==null?100:num(x.pct))+'%</b></div><div><span>نسبة الاحتفاظ</span><b>'+num(x.ret)+'%</b></div>'+
+   '<div><span>الإجمالي شامل الضريبة</span><b>'+f(c.total)+'</b></div><div><span>الاحتفاظ</span><b>'+f(c.ret)+'</b></div><div><span>الصافي المستحق</span><b>'+f(c.net)+'</b></div></div>'+
+   (x.vat?'':'<div class="alert w" style="margin-top:10px">'+ico('alert')+'<div>الفاتورة بدون ضريبة قيمة مضافة، بينما قائمة الفواتير تحسب الضريبة '+num(B().vat)+'% تلقائياً.</div></div>')+
+   '<div id="cvErr" class="alert b hidden" style="margin-top:10px"></div>'+
+   '<div class="mfoot"><button class="btn pri" id="cvOk">'+ico('check')+' ترحيل</button><button class="btn" id="cvNo2">إلغاء</button></div>');
+  $('#cvClient',md.el).oninput=function(){var v=this.value.toUpperCase(),g=O.filter(function(o){return o&&v.indexOf(String(o).toUpperCase())>=0;})[0];if(g)$('#cvOwner',md.el).value=g;};
+  $('#cvNo2',md.el).onclick=md.close;
+  $('#cvOk',md.el).onclick=function(){
+    var no=$('#cvNo',md.el).value.trim(),dt=$('#cvDate',md.el).value,ow=$('#cvOwner',md.el).value,pj=$('#cvProj',md.el).value.trim(),cn=$('#cvClient',md.el).value.trim(),er=$('#cvErr',md.el);
+    function bad(t){er.innerHTML=t;er.classList.remove('hidden');}
+    if(isLocked(dt))return bad('تاريخ الفاتورة يقع في فترة مقفلة حتى '+esc(lockDate())+'.');if(!no)return bad('أدخل رقم الفاتورة.');if(!dt)return bad('أدخل تاريخ الفاتورة.');if(!cn)return bad('أدخل اسم العميل.');if(!pj)return bad('أدخل المشروع.');
+    if(S.invoices.some(function(i){return String(i.no)===no&&(i.owner||'')===ow;}))return bad('رقم الفاتورة '+esc(no)+' مسجّل مسبقاً في قائمة الفواتير لـ '+esc(ow)+'.');
+    if(!(c.sub-c.disc>0))return bad('قيمة البنود صفر – أكمل البنود قبل الترحيل.');
+    var inv={id:uid('i'),owner:ow,project:pj,client:cn,no:no,date:dt,gross:r2(c.sub-c.disc),pct:x.pct===''||x.pct==null?100:num(x.pct),ret:num(x.ret),notes:'من مستند فاتورة ضريبية '+(d.no||'')};
+    x.invId=inv.id;x.client=cn;x.project=pj;d.no=no;d.date=dt;
+    var ix=S.docs.findIndex(function(z){return z.id===d.id;});var dc=JSON.parse(JSON.stringify(d));if(ix>=0)S.docs[ix]=dc;else S.docs.push(dc);
+    S.invoices.push(inv);md.close();commit('تم ترحيل الفاتورة الضريبية رقم '+no+' إلى قائمة الفواتير');
+    curDoc=JSON.parse(JSON.stringify(d));docEditor(m);
+  };
+}
 function convertDraft(d,m){
   var x=d.data,c=itemsCalc(x),O=owners(),cl=String(x.client||'');
   var guess=O.filter(function(o){return o&&cl.toUpperCase().indexOf(String(o).toUpperCase())>=0;})[0]||O[0]||'';
