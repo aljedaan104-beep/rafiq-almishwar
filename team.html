@@ -508,8 +508,19 @@ ${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل<
         ${(cfg.sites||[]).length||newSite?'':'<p class="fine">حدد مواقع مشاريعك على الخريطة، وتطلع لك تنبيهات لما يوصل موظف لموقع أو يغادره.</p>'}</div>
 `}      <button class="btn" id="sEmp">${ico('copy')}نسخ رابط الموظفين</button>
       <div class="hist" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>إلغاء رابط الموظفين</b><p class="fine">إذا وصل الرابط لأحد ما تبيه، ألغه وطلّع رابط جديد. الموظفين الحاليين لازم ترسل لهم الرابط الجديد.</p><button class="btn" id="sTok">إلغاء الرابط وإنشاء رابط جديد</button></div>
+      <div class="hist" id="clrBox" style="border-color:color-mix(in srgb,#e2483d 40%,transparent);background:color-mix(in srgb,#e2483d 8%,transparent)"><b>محو المحفوظات</b>
+        <p class="fine">اضغط الزر مرتين للتأكيد. المحو نهائي وما يرجع.</p>
+        <label class="lb" for="clrKeep" style="margin:0">سجل التحركات</label>
+        <div class="arow" style="grid-template-columns:1fr auto"><select class="in" id="clrKeep" style="min-height:40px"><option value="7">امسح الأقدم من أسبوع</option><option value="30">امسح الأقدم من شهر</option><option value="0">امسح كل السجل</option></select><button class="btn danger" id="clrLogs">${ico('x')}امسح</button></div>
+        <button class="btn danger" id="clrCont"${contacts.length?'':' disabled'}>${ico('x')}امسح قائمة الأسماء والأرقام (${contacts.length})</button></div>
       <p class="fine">تفتح هذي اللوحة من أي جهاز بنفس الرابط، بعد تسجيل الدخول بإيميلك.</p></div>`;
     $('sClose').onclick=()=>{view='list';render()};
+    const sure=(b,msg)=>{if(b.dataset.sure)return true;b.dataset.sure=1;const t=b.innerHTML;b.textContent='متأكد؟ اضغط مرة ثانية';toast(msg,4000);setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.innerHTML=t}},5000);return false};
+    $('clrLogs').onclick=async()=>{const b=$('clrLogs'),k=+$('clrKeep').value;if(!sure(b,k?'بيمسح سجل التحركات الأقدم من '+(k===7?'أسبوع':'شهر'):'بيمسح كل سجل التحركات لكل الموظفين'))return;b.disabled=true;
+      try{const n=await rpc('trk_clear_logs',{p_keep_days:k});for(const id in todayLogs)if(!k)delete todayLogs[id];if(hist)closeHist();toast(n?'انمسح '+n+' سجل يومي':'ما فيه سجلات قديمة تنمسح');render()}
+      catch(e){b.disabled=false;delete b.dataset.sure;toast(/function|does not exist|not find/i.test((e&&e.message)||'')?'محو السجل يحتاج تفعيل في قاعدة البيانات، كلّم Claude':'ما قدرت أمسح السجل، تأكد من الإنترنت',6000)}};
+    $('clrCont').onclick=async()=>{const b=$('clrCont');if(!sure(b,'بيمسح '+contacts.length+' اسم ورقم من القائمة'))return;b.disabled=true;
+      try{await rpc('trk_set_contacts',{p_c:[]});contacts=[];toast('انمسحت قائمة الأسماء والأرقام');render()}catch(e){b.disabled=false;toast('ما قدرت أمسح القائمة، تأكد من الإنترنت')}};
     if($('sAddSite'))$('sAddSite').onclick=()=>{sitePick=true;card.classList.remove('open');toast('اضغط على مكان الموقع في الخريطة',6000)};
     if($('nsCancel'))$('nsCancel').onclick=()=>{newSite=null;if(tmpCircle){map.removeLayer(tmpCircle);tmpCircle=null}render()};
     const kmVal=()=>{const v=parseFloat(String($('nsR').value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'));return isFinite(v)?v:NaN};
