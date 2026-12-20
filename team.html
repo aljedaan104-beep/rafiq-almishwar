@@ -446,7 +446,7 @@ function admin(row){const room='srv';let token=row.token;
     const today=ry().day,onNow=list.filter(e=>e.st==='on'&&Date.now()-e.t<10*60e3).length,came=list.filter(e=>e.day===today&&e.first).length;
     E.innerHTML=`<div class="v">
       <div class="thead"><div style="min-width:0"><div class="ttl2">${esc(cfg.co)}</div><div class="fine"><span class="dot ${net.status}"></span> ${inHours(cfg)?'وقت الدوام الحين':'خارج وقت الدوام'} · ${esc(fmtHM(cfg.s))} – ${esc(fmtHM(cfg.e))}</div></div>
-        <div style="display:flex;gap:6px;flex:none"><a class="btn sm" href="acc.html">المحاسبة</a><button class="ib" id="aSet" aria-label="الإعدادات">${ico('cog')}</button><button class="ib" id="aMin" aria-label="صغّر اللوحة">${ico('min')}</button></div></div>
+        <div style="display:flex;gap:6px;flex:none"><a class="btn sm" href="acc.html">المحاسبة</a><span class="mini-on" title="في الدوام الحين">${onNow} في الدوام</span><button class="ib" id="aShare" aria-label="أرسل رابط الموافقة">${ico('share')}</button><button class="ib" id="aSet" aria-label="الإعدادات">${ico('cog')}</button><button class="ib" id="aMin" aria-label="صغّر اللوحة">${ico('min')}</button></div></div>
       <div class="kpis"><div><b>${onNow}</b><span>في الدوام الحين</span></div><div><b>${came}</b><span>حضروا اليوم</span></div><div><b>${list.length}</b><span>كل الموظفين</span></div></div>
       <div class="arow"><button class="btn pri" id="aInv">${ico('share')}أرسل رابط الموافقة</button><button class="ib" id="aWa" aria-label="أرسل بالواتساب">${ico('chat')}</button><button class="ib" id="aCopy" aria-label="نسخ الرابط">${ico('copy')}</button></div>
       ${hist?renderHist():''}
@@ -462,7 +462,7 @@ function admin(row){const room='srv';let token=row.token;
       </div></div>`;
     $('aSet').onclick=()=>{view='settings';render();card.classList.add('open')};
     $('aMin').onclick=()=>{card.hidden=true;$('cardPill').hidden=false;document.documentElement.style.setProperty('--ch','0px')};
-    $('aInv').onclick=()=>shareText(inviteMsg());
+    $('aInv').onclick=()=>shareText(inviteMsg());$('aShare').onclick=()=>shareText(inviteMsg());
     $('aWa').onclick=()=>openWhatsApp(inviteMsg());
     $('aCopy').onclick=()=>copy(empUrl());
     bindContacts(E);
@@ -623,6 +623,22 @@ function oldLink(){msgCard('هذا الرابط قديم','حدّثت الإدا
 @media(min-width:900px){.card{width:380px!important;top:12px!important;bottom:12px!important;inset-inline-start:12px!important;max-height:none!important;padding-top:12px!important}.fabs{top:12px}}
 @media(max-width:899px){.leaflet-control-attribution{font-size:8px!important;background:rgba(255,255,255,.55)!important;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 body.mapnight .leaflet-control-attribution{background:rgba(15,22,48,.6)!important;color:#c9d1e6}
+</style>
+
+<style>
+/* اللوحة المصغّرة على الجوال: سطر واحد بس (الاسم، كم في الدوام، أزرار صغيرة)، والباقي لما تسحبها لفوق */
+@media(max-width:899px){
+  .card:not(.open){max-height:none!important;padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}
+  .card:not(.open) .kpis,.card:not(.open) .arow,.card:not(.open) a.btn.sm{display:none!important}
+  .card:not(.open) .thead .fine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card:not(.open) .thead .ttl2{font-size:15.5px!important}
+  .card:not(.open) .v{gap:6px}
+  .card:not(.open) .mini-on{display:inline-flex!important}
+  .card:not(.open) #aShare{display:grid!important}
+}
+.mini-on{display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,#1f9a62 14%,transparent);color:#15804f;font:700 13px "Readex Pro",sans-serif;white-space:nowrap}
+#aShare{display:none}
+@media(min-width:900px){.card{width:340px!important}}
 </style>
 </body>
 </html>
