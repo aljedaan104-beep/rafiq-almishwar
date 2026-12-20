@@ -471,7 +471,7 @@ function render(){
   else{hi='🗓️';hc='amber';hn='<h1>أضف تواريخ الانتهاء ليبدأ التذكير</h1><p>اضغط «تعديل» على كل بند واكتب تاريخ انتهائه.</p>'}
   if(next&&miss)hn=hn.replace('</p>',' · '+miss+' بند بلا تاريخ.</p>');
 
-  var h='<header class="top"><a class="brand" href="./"><img src="brand/logo-dark.png" alt=""><span><b>مستودع التجديدات والمعلومات</b><span>الفضاء الرابع · للمالك فقط</span></span></a><span class="pill ok" id="pill">محفوظ ✓</span></header>'+
+  var h='<header class="top"><a class="brand" href="./"><img src="brand/mark.png" alt=""><span><b>مستودع التجديدات والمعلومات</b><span>الفضاء الرابع · للمالك فقط</span></span></a><span class="pill ok" id="pill">محفوظ ✓</span></header>'+
    '<div class="hero '+hc+'"><div class="big">'+hi+'</div><div>'+hn+'</div></div>';
 
   h+='<section><div class="sh"><h2>التجديدات</h2><button class="add" data-a="addR">＋ إضافة</button></div><div class="grid">';
