@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#0F1630">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="متابعة الفريق">
 <title>متابعة الفريق</title>
@@ -11,15 +11,15 @@
 <meta property="og:title" content="متابعة الفريق: طلب مشاركة الموقع وقت الدوام">
 <meta property="og:description" content="افتح الرابط، اقرأ التفاصيل، واضغط «أوافق». الموقع يُرسل وقت الدوام فقط.">
 <meta property="og:image" content="https://fadaa4.com/og.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="brand/logo.png">
+<link rel="icon" type="image/png" href="brand/logo.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap">
 <style>
 /* VOICE: مهني وواضح ويحترم خصوصية الموظف. IDEA: لوحة تشغيل صغيرة لفريق ميداني. PICTURE: خريطة الفريق للمدير، ودائرة حالة كبيرة للموظف.
    COLOUR: ليل وحبر داكن مع أخضر «في الدوام» وبرتقالي للتنبيه. TYPE: Readex Pro للعناوين والأوقات، Tajawal للنص. LAYOUT: خريطة + بطاقة للمدير، شاشة وحدة للموظف */
-:root{color-scheme:light dark;--bg:#f4ede0;--glass:rgba(255,251,244,.92);--solid:#fffaf2;--ink:#1d1812;--mut:#7b6f60;--line:rgba(70,45,15,.13);--acc:#e8622a;--grn:#15804f;--chip:rgba(70,45,15,.06);--ch:240px;--sh:0 10px 30px rgba(40,25,10,.18)}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--glass:rgba(19,23,30,.9);--solid:#1a2029;--ink:#f3ecdf;--mut:#a39886;--line:rgba(255,255,255,.1);--acc:#ff7a3d;--grn:#1f9a62;--chip:rgba(255,255,255,.06);--sh:0 10px 30px rgba(0,0,0,.5)}}
+:root{color-scheme:light dark;--bg:#f6f3ec;--glass:rgba(255,253,248,.93);--solid:#fffdf8;--ink:#141a33;--mut:#6b7088;--line:rgba(15,22,48,.13);--acc:#a8832c;--metal:linear-gradient(115deg,#806228 0%,#e2c77a 28%,#b08c3e 45%,#f3e0a0 62%,#a68237 80%,#d6b868 100%);--grn:#15804f;--chip:rgba(70,45,15,.06);--ch:240px;--sh:0 10px 30px rgba(40,25,10,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#0F1630;--glass:rgba(17,24,52,.9);--solid:#162042;--ink:#f3f0e8;--mut:#a9b0c8;--line:rgba(233,208,138,.16);--acc:#e2c77a;--grn:#1f9a62;--chip:rgba(255,255,255,.06);--sh:0 10px 30px rgba(0,0,0,.5)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -36,7 +36,7 @@ button,input,select{font:inherit;color:inherit}
 .fine{margin:0;color:var(--mut);font-size:13px}
 .btn{min-height:48px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--solid);cursor:pointer;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font-size:15px;text-decoration:none}
 .btn .i{width:20px;height:20px}
-.btn.pri{background:var(--acc);border-color:transparent;color:#fff}
+.btn.pri{background:var(--metal);border-color:transparent;color:#0F1630}
 .btn.grn{background:var(--grn);border-color:transparent;color:#fff}
 .btn.big{min-height:60px;font-size:18px;border-radius:18px;width:100%}
 .btn.ghost{background:transparent}
@@ -82,7 +82,8 @@ label.lb{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:-6px}
 <style>
 .emp{min-height:100%;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
 .ecard{width:min(460px,100%);border-radius:28px;padding:20px;display:grid;gap:14px}
-.hero{border-radius:22px;padding:20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#2c8d63 0,#15573e 50%,#0d2a20 100%);display:grid;gap:6px}
+.hero h1{background:linear-gradient(115deg,#e2c77a,#f3e0a0 50%,#d6b868);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{border-radius:22px;padding:20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#2a3a78 0,#18244a 50%,#0a0f22 100%);box-shadow:inset 0 0 0 1px rgba(233,208,138,.25);display:grid;gap:6px}
 .hero h1{margin:0;font:700 24px/1.25 "Readex Pro",sans-serif}
 .hero p{margin:0;opacity:.92}
 .facts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -544,7 +545,7 @@ ${newSite?'':`      <div class="ct"><div class="thead"><b>مواقع العمل<
   let meMk=null;$('fMe').onclick=()=>{if(!navigator.geolocation)return toast('جهازك ما يدعم تحديد الموقع');navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(meMk)meMk.setLatLng(ll);else meMk=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false}).addTo(map);map.setView(ll,15)},()=>toast('اسمح بالموقع عشان أوريك مكانك'),{enableHighAccuracy:true,timeout:10000})};
   $('fFit').onclick=()=>{const pts=[...emps.values()].filter(e=>e.mk).map(e=>[e.la,e.ln]);if(!pts.length)return toast('ما فيه أحد في الدوام الحين');if(pts.length===1)map.setView(pts[0],15);else map.fitBounds(L.latLngBounds(pts).pad(.25))};
   map.on('click',e=>{if(!sitePick)return;sitePick=false;newSite={la:e.latlng.lat,ln:e.latlng.lng};
-    if(tmpCircle)map.removeLayer(tmpCircle);tmpCircle=L.circle([newSite.la,newSite.ln],{radius:200,color:'#e8622a',weight:2,fillOpacity:.12}).addTo(map);
+    if(tmpCircle)map.removeLayer(tmpCircle);tmpCircle=L.circle([newSite.la,newSite.ln],{radius:200,color:'#b08c3e',weight:2,fillOpacity:.12}).addTo(map);
     view='settings';render();card.classList.add('open');setTimeout(()=>$('nsName')&&$('nsName').focus(),80)});
   siteLayer.addTo(map);drawSites();
   setInterval(()=>{const d=ry().day;if(d!==logDay){unsubscribe('log/+/'+logDay);logDay=d;todayLogs={};liveEv=[];subscribe('log/+/'+logDay)}
