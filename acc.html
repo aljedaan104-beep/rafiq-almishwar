@@ -2627,7 +2627,7 @@ function wmTools(d,w,rr){
 // ----- تحرير الرأس والتذييل (لجميع النماذج) -----
 var HFED=false,hfSel=null,hfOpen=false;
 var HF_CSS='[data-h][contenteditable]{outline:none;cursor:text}[data-h]:hover{box-shadow:0 0 0 1px #8fb0e0}img[data-h]{cursor:pointer}.hfsel{box-shadow:0 0 0 2px #e0a800!important;border-radius:3px}';
-var HFN={std:{logo:'الشعار',co:'اسم الشركة',en:'الاسم بالإنجليزي',sub:'السجل التجاري والرقم الضريبي',addr:'التذييل: العنوان',phone:'التذييل: الهاتف',email:'التذييل: البريد الإلكتروني',web:'التذييل: الموقع الإلكتروني',wm:'العلامة المائية (الشعار)'},
+var HFN={std:{hm:'الرقم والتاريخ',logo:'الشعار',co:'اسم الشركة',en:'الاسم بالإنجليزي',sub:'السجل التجاري والرقم الضريبي',addr:'التذييل: العنوان',phone:'التذييل: الهاتف',email:'التذييل: البريد الإلكتروني',web:'التذييل: الموقع الإلكتروني',wm:'العلامة المائية (الشعار)'},
  f4:{logo:'الشعار',co:'اسم الشركة',en:'الاسم بالإنجليزي',sub:'السجل التجاري والرقم الضريبي',addr:'التذييل: العنوان',email:'التذييل: البريد الإلكتروني',phone:'التذييل: الهاتف',wm:'العلامة المائية'}};
 var HF_IMG={logo:1,ksa:1,wm:1};
 function hfL(d){return d.type==='form4'?'f4':'std';}
@@ -2638,13 +2638,16 @@ function hfText(d,k,def,o){o=o||{};var h=hfOf(d),s=h.st[k]||{},t=h.t[k];
   var ist=(s.fs?'font-size:'+s.fs+'px;':'')+(s.fg?'color:'+s.fg+';':'')+(s.b===1?'font-weight:700;':s.b===2?'font-weight:400;':'')+(o.istyle||'');
   var sp='<span data-h="'+k+'"'+(HFED?' contenteditable="plaintext-only" spellcheck="false"':'')+(HFED&&hfSel===k?' class="hfsel"':'')+' style="'+ist+'">'+(t!=null?esc(t):(o.html?def:esc(def)))+'</span>';
   var tag=o.tag||'span';return '<'+tag+(o.cls?' class="'+o.cls+'"':'')+' style="position:relative;'+hfOff(s)+hfVis(s)+(o.style||'')+'">'+(o.icon||'')+sp+'</'+tag+'>';}
+// صندوق قابل للتحديد والتحريك (مثل الرقم والتاريخ في رأس المستند)
+function hfBox(d,k,cls){var s=hfOf(d).st[k]||{};var c=cls+(HFED&&hfSel===k?' hfsel':'');
+  return '<div class="'+c+'"'+(HFED?' data-h="'+k+'" tabindex="0"':'')+' style="position:relative;'+hfOff(s)+hfVis(s)+(s.fs?'font-size:'+s.fs+'px;':'')+(s.fg?'color:'+s.fg+';':'')+(s.b===1?'font-weight:700;':s.b===2?'font-weight:400;':'')+(HFED?'cursor:pointer;':'')+'">';}
 function hfImg(d,k,src,dim,base,maxw,extra){var s=hfOf(d).st[k]||{},z=(num(s.sz)||100)/100;
   return '<img src="'+src+'" style="'+(extra||'')+';'+dim+':'+Math.round(base*z)+'px;'+(maxw?'max-width:'+Math.round(maxw*z)+'px;':'max-width:none;')+'max-height:none;position:relative;'+hfOff(s)+hfVis(s)+'"'+(HFED?' data-h="'+k+'" tabindex="0"'+(hfSel===k?' class="hfsel"':''):'')+'>';}
 function hfBind(d,draw){var h=hfOf(d),pg=$('#page');
   $$('[data-h]',pg).forEach(function(el){var k=el.dataset.h;
     el.addEventListener('focus',function(){hfSel=k;hfOpen=true;$$('.hfsel',pg).forEach(function(z){z.classList.remove('hfsel');});el.classList.add('hfsel');draw();});
-    el.addEventListener('mousedown',function(){if(el.tagName==='IMG')setTimeout(function(){el.focus();},0);});
-    if(el.tagName==='IMG')return;
+    el.addEventListener('mousedown',function(){if(el.tagName==='IMG'||!el.isContentEditable)setTimeout(function(){el.focus();},0);});
+    if(el.tagName==='IMG'||!el.isContentEditable)return;
     el.addEventListener('input',function(){h.t[k]=el.innerText.replace(/\n$/,'');});
     el.addEventListener('paste',function(e){var t=(e.clipboardData||window.clipboardData).getData('text');if(t==null)return;e.preventDefault();document.execCommand('insertText',false,t);});
     el.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();el.blur();}});
@@ -2680,14 +2683,14 @@ function hfTools(d,w,rr){
   $$('[data-ho]',w).forEach(function(el){var p=el.dataset.ho;el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',function(e){e.stopPropagation();var o=g.orn||(g.orn={}),v=el.type==='checkbox'?el.checked:el.value;if(p==='on'||p==='fade')o[p]=!!v;else if(p==='op'||p==='sz'){if(v===''||isNaN(+v))delete o[p];else o[p]=+v;}else o[p]=v;rr();});});
   $$('[data-hg]',w).forEach(function(el){var p=el.dataset.hg;el.addEventListener(el.type==='checkbox'?'change':'input',function(){var v=el.type==='checkbox'?el.checked:el.value;if(el.type==='number'){if(v===''||isNaN(+v))delete g[p];else g[p]=+v;}else g[p]=v;rr();});});
   $$('[data-hb]',w).forEach(function(el){el.onclick=function(){var a=el.dataset.hb,o=st();
-    if(a==='L')o.dx=(o.dx||0)-2;else if(a==='R')o.dx=(o.dx||0)+2;else if(a==='U')o.dy=(o.dy||0)-2;else if(a==='D')o.dy=(o.dy||0)+2;
+    if(a==='L')o.dx=(o.dx||0)-5;else if(a==='R')o.dx=(o.dx||0)+5;else if(a==='U')o.dy=(o.dy||0)-2;else if(a==='D')o.dy=(o.dy||0)+2;
     else if(a==='resetEl'){delete h.st[k];delete h.t[k];}
     else if(a==='resetAll'){d.hf={t:{},st:{},g:{}};}
     else if(a==='saveDef'){var c=JSON.parse(JSON.stringify(hfOf(d)));delete c.t.v1;delete c.t.v2;delete c.t.v4;S.settings.hfd=S.settings.hfd||{};S.settings.hfd[L]=c;commit('تم حفظ تنسيق الرأس والتذييل كافتراضي'+(L==='f4'?' لنموذج الشركة الرسمي':' لجميع النماذج الأخرى'));}
     rr();hfTools(d,w,rr);};});
 }
 function docHeader(d){var b=B(),h=hfOf(d),g=h.g,I=isInv(d.type);var sub=[b.cr?(I?'س.ت / CR: ':'س.ت: ')+b.cr:'',b.vatNo?(I?'الرقم الضريبي / VAT No.: ':'الرقم الضريبي: ')+b.vatNo:''].filter(Boolean).join('\n');
-  return '<div class="dh"'+(g.lc?' style="border-bottom-color:'+g.lc+'"':'')+'><div>'+hfText(d,'co',b.company||'',{tag:'div',cls:'co'})+((b.nameEn||h.t.en!=null)?hfText(d,'en',b.nameEn||'',{tag:'div',cls:'en'}):'')+((sub||h.t.sub!=null)?hfText(d,'sub',sub,{tag:'div',cls:'sub'}):'')+'</div><div class="lg">'+(b.logo?hfImg(d,'logo',b.logo,'height',110,220,'object-fit:contain'):'<div style="width:120px;height:100px;border:1.5px dashed #c9d3d9;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#9aa8b0;font-size:11px">الشعار</div>')+'</div><div class="hm">'+(I?bl('رقم الفاتورة','Invoice No.'):'الرقم')+': <b>'+esc(d.no||'')+'</b><br>'+(I?bl('التاريخ','Date'):'التاريخ')+': <b>'+esc(d.date||'')+'</b></div></div>';}
+  return '<div class="dh"'+(g.lc?' style="border-bottom-color:'+g.lc+'"':'')+'><div>'+hfText(d,'co',b.company||'',{tag:'div',cls:'co'})+((b.nameEn||h.t.en!=null)?hfText(d,'en',b.nameEn||'',{tag:'div',cls:'en'}):'')+((sub||h.t.sub!=null)?hfText(d,'sub',sub,{tag:'div',cls:'sub'}):'')+'</div><div class="lg">'+(b.logo?hfImg(d,'logo',b.logo,'height',110,220,'object-fit:contain'):'<div style="width:120px;height:100px;border:1.5px dashed #c9d3d9;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#9aa8b0;font-size:11px">الشعار</div>')+'</div>'+hfBox(d,'hm','hm')+(I?bl('رقم الفاتورة','Invoice No.'):'الرقم')+': <b>'+esc(d.no||'')+'</b><br>'+(I?bl('التاريخ','Date'):'التاريخ')+': <b>'+esc(d.date||'')+'</b></div></div>';}
 function h53(str){var h1=0xdeadbeef,h2=0x41c6ce57;for(var i=0;i<str.length;i++){var ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);}
 function docAmt(d){var x=d.data||{};if(DT[d.type]&&DT[d.type].items){var c=itemsCalc(x);return r2(c.ret?c.net:c.total);}return r2(num(x.amount));}
 function docParty(d){var x=d.data||{};return String(x.client||x.party||x.to||(x.empId&&typeof emp==='function'?(emp(x.empId)||{}).name:'')||'').trim();}
