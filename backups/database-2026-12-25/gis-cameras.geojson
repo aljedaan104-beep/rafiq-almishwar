@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","name":"GIS Cloud map 3405963 layer 8255667 (كاميرات رفيق)","features":[
+{"type":"Feature","id":1,"geometry":{"type":"Point","coordinates":[45.123456,23.123456]},"properties":{"active":"no","kind":"cam","name":"بلاغ من التطبيق 2026-12-12","note":"اختبار Claude (مخفية)","speed":110}},
+{"type":"Feature","id":2,"geometry":{"type":"Point","coordinates":[46.771171,24.82068]},"properties":{"active":"yes","kind":"cam","name":"بلاغ من التطبيق 2026-12-19","note":null,"speed":null}},
+{"type":"Feature","id":3,"geometry":{"type":"Point","coordinates":[46.763077,24.855807]},"properties":{"active":"yes","kind":"cam","name":"بلاغ من التطبيق 2026-12-24","note":null,"speed":null}}]}
