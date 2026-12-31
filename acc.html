@@ -2225,7 +2225,7 @@ function sgEditor(){
   $('#sgMain').innerHTML='<div class="sgbar"><span class="fn" title="'+esc(SG.name)+'">'+ico('file')+' '+esc(SG.name)+'</span><span class="tag g">'+SG.vps.length+' صفحة</span>'+
    T('stamp','الختم')+T('sign','التوقيع')+(b.stamp&&b.sign?'<button class="sgtool" data-add="both">الختم + التوقيع</button>':'')+
    '<select id="sgTxt" class="sgtool" style="font-weight:600"><option value="">+ نص…</option><option value="date">التاريخ: '+today()+'</option><option>مطابق للأصل</option><option>تم الاعتماد</option><option>اطّلعنا ووافقنا</option><option value="name">'+esc(b.signer||b.gm||'اسم المفوّض')+'</option><option value="custom">نص آخر…</option></select>'+sgStyleBar()+
-   '<span class="sp"></span><button class="btn" id="sgNew">ملف آخر</button><button class="btn pri" id="sgOut">⬇ تنزيل PDF موقّع</button></div>'+
+   '<button class="sgtool" id="sgRotL" title="يدوّر الصفحة اللي قدامك ربع لفة عكس عقارب الساعة، إذا الملف طالع على جنبه">↺ تدوير</button><button class="sgtool" id="sgRot" title="يدوّر الصفحة اللي قدامك ربع لفة مع عقارب الساعة">↻ تدوير</button><span class="sp"></span><button class="btn" id="sgNew">ملف آخر</button><button class="btn pri" id="sgOut">⬇ تنزيل PDF موقّع</button></div>'+
    '<div class="sghint">اختر صفحة بالتمرير ثم اضغط «الختم» أو «التوقيع» فيظهر عليها، <b>اسحبه</b> لمكانه، وكبّره أو صغّره من <b>النقطة الزرقاء</b>. الزر ⎘ ينسخه إلى كل الصفحات (مفيد للتوقيع المختصر على كل صفحة)، و× يحذفه، ومفتاح Delete يحذف المحدد. لتغيير خط نصٍّ أو لونه: حدّده ثم اختر من «خط النص».</div>'+
    '<div class="sgpages" id="sgPages"></div>';
   var box=$('#sgPages'),W=Math.min(820,Math.max(320,$('#main').clientWidth-110));
@@ -2238,9 +2238,22 @@ function sgEditor(){
       $('#sgTc',md.el).onclick=md.close;$('#sgTo',md.el).onclick=function(){var x=$('#sgT',md.el).value.trim();if(x){window.__sgTxt=x;sgAdd('text',sgCurPage(),{text:x});}md.close();};setTimeout(function(){$('#sgT',md.el).focus();},50);return;}
     if(t)sgAdd('text',sgCurPage(),{text:t});};
   $('#sgNew').onclick=function(){if(SG.items.length&&!confirm2())return;SG.bytes=null;SG.items=[];sgStart();};
+  $('#sgRot').onclick=function(){sgRotate(sgCurPage(),1);};$('#sgRotL').onclick=function(){sgRotate(sgCurPage(),-1);};
   $('#sgOut').onclick=sgExport;
   document.onkeydown=function(e){if(curR!=='esign'||!SG.sel)return;if((e.key==='Delete'||e.key==='Backspace')&&!/input|textarea|select/i.test(e.target.tagName)){SG.items=SG.items.filter(function(x){return x.id!==SG.sel;});var n=document.querySelector('.sgi[data-id="'+SG.sel+'"]');if(n)n.remove();SG.sel=null;e.preventDefault();}};
 }
+/* تدوير صفحة ملفوفة: نرسم الصفحة نفسها مدوّرة في صفحة جديدة (بدون فقدان جودة)، فيطلع الملف الموقّع معتدل في أي برنامج */
+function sgRotate(p,dir){dir=dir<0?-1:1;if(SG.busy||!SG.bytes)return;SG.busy=1;var keep=SG.items.filter(function(i){return i.page!==p;}),lost=SG.items.length-keep.length;
+  PDFLib.PDFDocument.load(SG.bytes).then(function(src){return PDFLib.PDFDocument.create().then(function(out){var n=src.getPageCount(),idx=[];for(var i=0;i<n;i++)idx.push(i);
+    return out.copyPages(src,idx).then(function(cp){var chain=Promise.resolve();cp.forEach(function(pg,i){chain=chain.then(function(){
+      if(i!==p){out.addPage(pg);return;}
+      return out.embedPage(src.getPage(i)).then(function(em){var r=((src.getPage(i).getRotation().angle||0)%360+360)%360,w=em.width,h=em.height,sw=r%180?h:w,sh=r%180?w:h;
+        var np=out.addPage([sh,sw]);np.drawPage(em,dir>0?{x:sh,y:0,rotate:PDFLib.degrees(90-r),width:w,height:h}:{x:0,y:sw,rotate:PDFLib.degrees(-90-r),width:w,height:h});});});});
+      return chain.then(function(){return out.save();});});});})
+  .then(function(bytes){SG.bytes=new Uint8Array(bytes);SG.items=keep;SG.sel=null;return window.pdfjsLib.getDocument({data:SG.bytes.slice()}).promise;})
+  .then(function(pdf){SG.pdf=pdf;SG.vps=[];var ps=[];for(var i=1;i<=pdf.numPages;i++)ps.push(pdf.getPage(i).then(function(pp){SG.vps[pp.pageNumber-1]={page:pp,vp:pp.getViewport({scale:1})};}));return Promise.all(ps);})
+  .then(function(){SG.busy=0;sgEditor();setTimeout(function(){var el=document.querySelector('#sgPages .sgp[data-p="'+p+'"]');if(el)el.scrollIntoView({block:'center'});},60);toast('دوّرت الصفحة '+(p+1)+(lost?' – انشال منها '+lost+' (ختم/توقيع)، حطه من جديد':''));})
+  .catch(function(e){SG.busy=0;toast('تعذّر تدوير الصفحة: '+(e&&e.message||e));});}
 function confirm2(){return window.__sgOk?(window.__sgOk=0,true):(window.__sgOk=1,toast('اضغط «ملف آخر» مرة أخرى لترك المستند الحالي بدون تنزيل'),setTimeout(function(){window.__sgOk=0;},3000),false);}
 function sgCurPage(){var ps=$$('#sgPages .sgp'),best=0,bv=-1,vh=window.innerHeight;ps.forEach(function(p,i){var r=p.getBoundingClientRect(),v=Math.min(r.bottom,vh)-Math.max(r.top,0);if(v>bv){bv=v;best=i;}});return best;}
 
